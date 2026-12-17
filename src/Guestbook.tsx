@@ -86,7 +86,7 @@ export default function Guestbook() {
   const entriesRef = useRef<HTMLDivElement>(null);
   const [modalOpen, setModalOpen] = useState(false);
   const [moderationStatus, setModerationStatus] = useState<'idle' | 'checking' | 'clear' | 'needs-edit'>('idle');
-  const [moderationIssue, setModerationIssue] = useState<'name' | 'message' | 'both' | 'other'>('other');
+  const [moderationIssue, setModerationIssue] = useState<'name' | 'message' | 'both' | 'offtopic' | 'other'>('other');
   const [nameCheck, setNameCheck] = useState<'idle' | 'checking' | 'clear' | 'rejected'>('idle');
   const [nameCheckMessage, setNameCheckMessage] = useState('');
   const handleToken = useRef((value: string) => setToken(value)).current;
@@ -112,8 +112,10 @@ export default function Guestbook() {
     const timer = window.setTimeout(() => {
       const badName = blockedLanguage.test(identity);
       const badMessage = blockedLanguage.test(trimmed);
-      const needsEdit = badName || badMessage || /https?:\/\/|www\.|telegram|zalo|casino|bán hàng|quảng cáo|free money|contact me/i.test(`${identity} ${trimmed}`);
-      setModerationIssue(badName && badMessage ? 'both' : badName ? 'name' : badMessage ? 'message' : 'other');
+      const likelyWedding = /(khoa|duy|đám cưới|hạnh phúc|chúc|trăm năm|yêu thương|hôn nhân|lứa đôi|tân hôn)/i.test(trimmed);
+      const offTopic = trimmed.length < 12 || !likelyWedding;
+      const needsEdit = badName || badMessage || offTopic || /https?:\/\/|www\.|telegram|zalo|casino|bán hàng|quảng cáo|free money|contact me/i.test(`${identity} ${trimmed}`);
+      setModerationIssue(badName && badMessage ? 'both' : badName ? 'name' : badMessage ? 'message' : offTopic ? 'offtopic' : 'other');
       setModerationStatus(needsEdit ? 'needs-edit' : 'clear');
     }, 450);
     return () => window.clearTimeout(timer);
@@ -239,7 +241,7 @@ export default function Guestbook() {
           {closed ? <p className="guestbook__notice">Sổ lời chúc đã đóng sau ngày 31/12/2026.</p> : alreadySubmitted && !editing ? <p className="guestbook__notice">Bạn đã gửi lời chúc rồi. Cảm ơn bạn!</p> : siteKey ? <Turnstile onToken={handleToken} resetCount={resetCount} /> : <p className="guestbook__notice">Sổ lời chúc đang được chuẩn bị.</p>}
           {alreadySubmitted && !editing && myWish?.canEdit && <button type="button" className="guestbook__edit" onClick={startEditing}>Sửa lời chúc</button>}
           {(!alreadySubmitted || editing) && <button type="submit" disabled={closed || !siteKey || !token || sending || moderationStatus === 'needs-edit' || nameCheck === 'checking' || nameCheck === 'rejected'}>{sending ? 'Đang kiểm duyệt…' : editing ? 'Lưu lời chúc đã sửa' : 'Gửi lời chúc'}</button>}
-          {moderationStatus !== 'idle' && <p className={`guestbook__live-status guestbook__live-status--${moderationStatus}`} role="status">{moderationStatus === 'checking' ? 'AI Kiểm Duyệt đang phân tích tên và lời chúc…' : moderationStatus === 'clear' ? 'AI Kiểm Duyệt: tên và lời chúc phù hợp để gửi.' : moderationIssue === 'both' ? 'AI Kiểm Duyệt: tên và lời chúc đều có ngôn từ tục tĩu hoặc không phù hợp.' : moderationIssue === 'name' ? 'AI Kiểm Duyệt: tên người gửi có ngôn từ tục tĩu hoặc không phù hợp.' : moderationIssue === 'message' ? 'AI Kiểm Duyệt: lời chúc có ngôn từ tục tĩu hoặc không phù hợp.' : 'AI Kiểm Duyệt: hãy bỏ liên kết, quảng cáo hoặc nội dung ngoài lề khỏi tên và lời chúc.'}</p>}
+          {moderationStatus !== 'idle' && <p className={`guestbook__live-status guestbook__live-status--${moderationStatus}`} role="status">{moderationStatus === 'checking' ? 'AI Kiểm Duyệt đang phân tích tên và lời chúc…' : moderationStatus === 'clear' ? 'AI Kiểm Duyệt: tên và lời chúc phù hợp để gửi.' : moderationIssue === 'both' ? 'AI Kiểm Duyệt: tên và lời chúc đều có ngôn từ tục tĩu hoặc không phù hợp.' : moderationIssue === 'name' ? 'AI Kiểm Duyệt: tên người gửi có ngôn từ tục tĩu hoặc không phù hợp.' : moderationIssue === 'message' ? 'AI Kiểm Duyệt: lời chúc có ngôn từ tục tĩu hoặc không phù hợp.' : moderationIssue === 'offtopic' ? 'AI Kiểm Duyệt: hãy nhập lời chúc liên quan đến đám cưới Khoa và Duy.' : 'AI Kiểm Duyệt: hãy bỏ liên kết, quảng cáo hoặc nội dung ngoài lề khỏi tên và lời chúc.'}</p>}
           <p className="guestbook__moderation">AI Kiểm Duyệt sẽ kiểm tra lần cuối trước khi lời chúc hiển thị.</p>
           {feedback && <p className="guestbook__feedback" role="status">{feedback}</p>}
               </form>

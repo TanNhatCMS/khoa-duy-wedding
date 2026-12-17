@@ -23,6 +23,7 @@ const editWindowMs = 10 * 60 * 1000;
 const defaultNamePrompt = 'Tên người gửi phải là tên hoặc biệt danh bình thường. Từ chối quảng cáo, đường link, mã spam, chuỗi vô nghĩa, tục tĩu, chửi thề, xúc phạm hoặc nội dung nhạy cảm; kể cả tiếng lóng, viết tắt, cố tình chèn ký tự và viết sai chính tả để né bộ lọc.';
 const defaultMessagePrompt = 'Chỉ chấp nhận lời chúc, lời nhắn hoặc lời động viên liên quan đến đám cưới Trần Đăng Khoa và Bùi Thị Thuý Duy. BẮT BUỘC từ chối tục tĩu, chửi thề, lăng mạ, xúc phạm, khiêu dâm, thù ghét, bạo lực, quảng cáo, bán hàng, link, lừa đảo, ngoài lề, vô nghĩa và thông tin nhạy cảm; phải bắt cả tiếng lóng, teencode, viết tắt, thay ký tự hoặc cố tình viết sai để né kiểm duyệt.';
 const blockedLanguage = /\b(đụ|địt|đéo|cặc|lồn|loz|đĩ|điếm|fuck|shit|bitch|cunt|asshole)\b/i;
+const weddingContext = /(khoa|duy|đám cưới|hạnh phúc|chúc|trăm năm|yêu thương|hôn nhân|lứa đôi|tân hôn)/i;
 
 async function moderationSettings(env: Env) {
   try {
@@ -126,6 +127,7 @@ export async function onRequestPost({ request, env }: Context) {
     return json({ message: 'Vui lòng nhập tên và lời chúc hợp lệ.' }, 400);
   }
   if (blockedLanguage.test(`${name} ${message}`)) return json({ message: 'Tên hoặc lời chúc có ngôn từ không phù hợp.' }, 400);
+  if (message.length < 12 || !weddingContext.test(message)) return json({ message: 'Lời chúc cần liên quan đến đám cưới của Khoa và Duy.' }, 400);
 
   let previous: { id: string; createdAt: string } | null = null;
   try {
