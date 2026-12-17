@@ -1,0 +1,60 @@
+type D1Statement = { bind: (...values: unknown[]) => D1Statement; all: <T>() => Promise<{ results: T[] }>; run: () => Promise<unknown> };
+type Env = { DB?: { prepare: (query: string) => D1Statement }; ADMIN_PASSWORD?: string };
+type Context = { request: Request; env: Env };
+type Row = { id: string; name: string; message: string; status: string; aiStatus: string; aiReason: string; createdAt: string; moderatedAt: string | null };
+const cookieName = 'khoa_duy_admin';
+const tokenSalt = 'khoa-duy-wedding-admin-v1';
+
+function response(body: object, status = 200, headers: Record<string, string> = {}) {
+  return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', ...headers } });
+}
+
+function getCookie(request: Request) {
+  return request.headers.get('Cookie')?.split(';').map((part) => part.trim()).find((part) => part.startsWith(`${cookieName}=`))?.slice(cookieName.length + 1) || '';
+}
+
+async function tokenFor(password: string) {
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`${tokenSalt}:${password}`));
+  return Array.from(new Uint8Array(digest), (value) => value.toString(16).padStart(2, '0')).join('');
+}
+
+async function isAdmin(request: Request, env: Env) {
+  return Boolean(env.ADMIN_PASSWORD && getCookie(request) && getCookie(request) === await tokenFor(env.ADMIN_PASSWORD));
+}
+
+export async function onRequestGet({ request, env }: Context) {
+  if (!env.DB) return response({ message: 'Admin chưa được cấu hình.' }, 503);
+  if (!await isAdmin(request, env)) return response({ message: 'Chưa đăng nhập.' }, 401);
+  const { results } = await env.DB.prepare("SELECT id, name, message, status, ai_status AS aiStatus, ai_reason AS aiReason, created_at AS createdAt, moderated_at AS moderatedAt FROM wishes ORDER BY created_at DESC LIMIT 100").all<Row>();
+  const settingsRows = await env.DB.prepare("SELECT key, value FROM moderation_settings WHERE key IN ('name_prompt', 'message_prompt')").all<{ key: string; value: string }>();
+  const settings = Object.fromEntries(settingsRows.results.map((row) => [row.key, row.value]));
+  return response({ wishes: results, settings: { namePrompt: settings.name_prompt || '', messagePrompt: settings.message_prompt || '' } });
+}
+
+export async function onRequestPost({ request, env }: Context) {
+  if (request.url.endsWith('/login')) {
+    if (!env.ADMIN_PASSWORD) return response({ message: 'ADMIN_PASSWORD chưa được đặt.' }, 503);
+    const body = await request.json().catch(() => null) as { password?: string } | null;
+    if (!body?.password || body.password !== env.ADMIN_PASSWORD) return response({ message: 'Mật khẩu không đúng.' }, 401);
+    return response({ ok: true }, 200, { 'Set-Cookie': `${cookieName}=${await tokenFor(env.ADMIN_PASSWORD)}; Max-Age=28800; Path=/; HttpOnly; Secure; SameSite=Strict` });
+  }
+  if (!env.DB || !await isAdmin(request, env)) return response({ message: 'Chưa đăng nhập.' }, 401);
+  const body = await request.json().catch(() => null) as { id?: string; status?: 'approved' | 'rejected'; action?: string; namePrompt?: string; messagePrompt?: string } | null;
+  if (body?.action === 'save-settings') {
+    if (!body.namePrompt?.trim() || !body.messagePrompt?.trim() || body.namePrompt.length > 2000 || body.messagePrompt.length > 4000) return response({ message: 'Prompt không hợp lệ.' }, 400);
+    await env.DB.prepare("INSERT INTO moderation_settings (key, value, updated_at) VALUES ('name_prompt', ?, strftime('%Y-%m-%dT%H:%M:%fZ', 'now')) ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at").bind(body.namePrompt.trim()).run();
+    await env.DB.prepare("INSERT INTO moderation_settings (key, value, updated_at) VALUES ('message_prompt', ?, strftime('%Y-%m-%dT%H:%M:%fZ', 'now')) ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at").bind(body.messagePrompt.trim()).run();
+    return response({ ok: true });
+  }
+  if (!body?.id || !body.status || !['approved', 'rejected'].includes(body.status)) return response({ message: 'Dữ liệu không hợp lệ.' }, 400);
+  await env.DB.prepare("UPDATE wishes SET status = ?, ai_status = ?, moderated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE id = ?").bind(body.status, body.status, body.id).run();
+  return response({ ok: true });
+}
+
+export async function onRequestDelete({ request, env }: Context) {
+  if (!env.DB || !await isAdmin(request, env)) return response({ message: 'Chưa đăng nhập.' }, 401);
+  const body = await request.json().catch(() => null) as { id?: string } | null;
+  if (!body?.id) return response({ message: 'Thiếu id.' }, 400);
+  await env.DB.prepare('DELETE FROM wishes WHERE id = ?').bind(body.id).run();
+  return response({ ok: true });
+}

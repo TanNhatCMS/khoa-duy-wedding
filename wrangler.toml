@@ -1,0 +1,11 @@
+name = "khoa-duy-wedding"
+compatibility_date = "2026-12-08"
+pages_build_output_dir = "./dist"
+
+[ai]
+binding = "AI"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "khoa-duy-wedding"
+database_id = "e8d5fbfe-6ef6-4d37-a998-993e84253b2d"
