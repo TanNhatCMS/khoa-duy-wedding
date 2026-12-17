@@ -1,7 +1,7 @@
 type AiBinding = { run: (model: string, input: Record<string, unknown>) => Promise<{ response?: string }> };
 type Env = { AI?: AiBinding; OPENAI_API_KEY?: string; OPENAI_MODEL?: string; DB?: { prepare: (query: string) => { all: <T>() => Promise<{ results: T[] }> } } };
 type Context = { request: Request; env: Env };
-const model = '@cf/meta/llama-3.1-8b-instruct-fast';
+const model = '@cf/meta/llama-3.1-8b-instruct-fp8';
 const blockedLanguage = /\b(đụ|địt|đéo|cặc|lồn|loz|đĩ|điếm|fuck|shit|bitch|cunt|asshole)\b/i;
 const defaultPrompt = 'Tên phải là tên hoặc biệt danh bình thường. Từ chối quảng cáo, link, spam, chuỗi vô nghĩa, tục tĩu, chửi thề, xúc phạm hoặc nội dung nhạy cảm; kể cả tiếng lóng, viết tắt và cách viết né bộ lọc.';
 

@@ -16,7 +16,7 @@ type Env = {
   OPENAI_MODEL?: string;
 };
 type Context = { request: Request; env: Env };
-const aiModel = '@cf/meta/llama-3.1-8b-instruct-fast';
+const aiModel = '@cf/meta/llama-3.1-8b-instruct-fp8';
 const guardModel = '@cf/meta/llama-guard-3-8b';
 const submissionDeadline = Date.parse('2027-01-01T00:00:00+07:00');
 const editWindowMs = 10 * 60 * 1000;
