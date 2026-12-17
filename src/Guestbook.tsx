@@ -87,7 +87,7 @@ export default function Guestbook() {
   const [modalOpen, setModalOpen] = useState(false);
   const [moderationStatus, setModerationStatus] = useState<'idle' | 'checking' | 'clear' | 'needs-edit'>('idle');
   const [moderationIssue, setModerationIssue] = useState<'name' | 'message' | 'both' | 'offtopic' | 'other'>('other');
-  const [nameCheck, setNameCheck] = useState<'idle' | 'checking' | 'clear' | 'rejected'>('idle');
+  const [nameCheck, setNameCheck] = useState<'idle' | 'checking' | 'clear' | 'pending' | 'rejected'>('idle');
   const [nameCheckMessage, setNameCheckMessage] = useState('');
   const handleToken = useRef((value: string) => setToken(value)).current;
 
@@ -128,8 +128,8 @@ export default function Guestbook() {
     const controller = new AbortController();
     const timer = window.setTimeout(() => {
       fetch('/api/moderate-name', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: value }), signal: controller.signal })
-        .then((response) => response.json() as Promise<{ ok?: boolean; message?: string }>)
-        .then((data) => { setNameCheck(data.ok ? 'clear' : 'rejected'); setNameCheckMessage(data.message || ''); })
+        .then((response) => response.json() as Promise<{ ok?: boolean; pending?: boolean; message?: string }>)
+        .then((data) => { setNameCheck(data.pending ? 'pending' : data.ok ? 'clear' : 'rejected'); setNameCheckMessage(data.message || ''); })
         .catch(() => { if (!controller.signal.aborted) { setNameCheck('clear'); setNameCheckMessage('Tên sẽ được kiểm tra lần cuối khi gửi.'); } });
     }, 500);
     return () => { window.clearTimeout(timer); controller.abort(); };
@@ -234,7 +234,7 @@ export default function Guestbook() {
               <form onSubmit={sendWish}>
           <label htmlFor="wish-name">Tên của bạn</label>
           <input id="wish-name" name="name" autoComplete="name" maxLength={50} required value={name} onChange={(event) => setName(event.target.value)} placeholder="Bạn tên gì?" />
-          {nameCheck !== 'idle' && <p className={`guestbook__live-status guestbook__live-status--${nameCheck === 'rejected' ? 'needs-edit' : nameCheck === 'clear' ? 'clear' : 'checking'}`} role="status">{nameCheck === 'checking' ? 'AI Kiểm Duyệt đang kiểm tra tên…' : nameCheck === 'clear' ? `AI Kiểm Duyệt tên: ${nameCheckMessage || 'phù hợp.'}` : `AI Kiểm Duyệt tên: ${nameCheckMessage || 'không phù hợp.'}`}</p>}
+          {nameCheck !== 'idle' && <p className={`guestbook__live-status guestbook__live-status--${nameCheck === 'rejected' ? 'needs-edit' : nameCheck === 'clear' ? 'clear' : 'checking'}`} role="status">{nameCheck === 'checking' ? 'AI Kiểm Duyệt đang kiểm tra tên…' : nameCheck === 'clear' ? `AI Kiểm Duyệt tên: ${nameCheckMessage || 'phù hợp.'}` : nameCheck === 'pending' ? 'AI Kiểm Duyệt tên: chưa có kết quả, sẽ kiểm tra lại khi gửi.' : `AI Kiểm Duyệt tên: ${nameCheckMessage || 'không phù hợp.'}`}</p>}
           <label htmlFor="wish-message">Lời chúc</label>
           <textarea id="wish-message" name="message" rows={5} maxLength={500} required value={message} onChange={(event) => setMessage(event.target.value)} placeholder="Viết vài dòng gửi Đăng Khoa và Thuý Duy..." />
           <span className="guestbook__limit">{message.length}/500</span>
