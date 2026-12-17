@@ -213,6 +213,9 @@ export default function Admin() {
   const [wishToDelete, setWishToDelete] = useState<Wish | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [savingSettings, setSavingSettings] = useState(false);
+  const [promptUnlocked, setPromptUnlocked] = useState(false);
+  const [promptPasskey, setPromptPasskey] = useState('');
+  const [promptError, setPromptError] = useState('');
 
   const load = useCallback(async () => {
     setLoadingData(true);
@@ -356,6 +359,9 @@ export default function Admin() {
   function logout() {
     document.cookie = 'khoa_duy_admin=; Max-Age=0; Path=/';
     setLoggedIn(false);
+    setPromptUnlocked(false);
+    setPromptPasskey('');
+    setPromptError('');
     setBanner(null);
   }
 
@@ -920,7 +926,31 @@ export default function Admin() {
             )}
 
             {/* ---------- AI SETTINGS SECTION ---------- */}
-            {activeNav === 'settings' && (
+            {activeNav === 'settings' && (!promptUnlocked ? (
+              <div className="adm-panel adm-settings-lock">
+                <div className="adm-panel__header">
+                  <div>
+                    <h2>Cài đặt prompt AI đang khoá</h2>
+                    <p className="adm-panel__sub">Nhập passkey để chỉnh tiêu chí kiểm duyệt tự động.</p>
+                  </div>
+                </div>
+                <form className="adm-panel__body adm-settings-lock__form" onSubmit={(event) => {
+                  event.preventDefault();
+                  if (promptPasskey === 'admin') {
+                    setPromptUnlocked(true);
+                    setPromptPasskey('');
+                    setPromptError('');
+                  } else {
+                    setPromptError('Passkey không đúng.');
+                  }
+                }}>
+                  <label htmlFor="prompt-passkey">Passkey</label>
+                  <input id="prompt-passkey" className="adm-input" type="password" value={promptPasskey} onChange={(event) => setPromptPasskey(event.target.value)} placeholder="Nhập passkey" autoComplete="off" required />
+                  {promptError && <div className="adm-alert adm-alert--error" role="alert">{promptError}</div>}
+                  <button type="submit" className="adm-btn adm-btn--primary">Mở cài đặt prompt</button>
+                </form>
+              </div>
+            ) : (
               <div className="adm-settings-grid">
                 <form className="adm-panel" onSubmit={saveSettings}>
                   <div className="adm-panel__header">
@@ -1009,7 +1039,7 @@ export default function Admin() {
                   </div>
                 </aside>
               </div>
-            )}
+            ))}
           </main>
         </div>
       </div>
