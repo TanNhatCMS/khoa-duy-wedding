@@ -4,7 +4,6 @@ import Guestbook from './Guestbook';
 import Admin from './Admin';
 import WeddingGame from './WeddingGame';
 import VideoTimeline from './VideoTimeline';
-import FallingBlessings from './FallingBlessings';
 
 const weddingDate = new Date('2026-12-20T00:00:00+07:00');
 const weddingDayEnd = new Date('2026-12-21T00:00:00+07:00');
@@ -45,10 +44,11 @@ function useCountdown() {
 function PhotoCard({ index, onOpen }: { index: number; onOpen: () => void }) {
   const photo = photos[index];
   const [failed, setFailed] = useState(!photo.src);
+  const [isWide, setIsWide] = useState(false);
 
   return (
     <button
-      className={`photo-card${index % 9 === 3 ? ' photo-card--wide' : ''}`}
+      className={`photo-card${isWide ? ' photo-card--wide' : ''}`}
       type="button"
       onClick={onOpen}
       aria-label={`Mở ${photo.alt}`}
@@ -62,6 +62,7 @@ function PhotoCard({ index, onOpen }: { index: number; onOpen: () => void }) {
           src={photo.src}
           alt={photo.alt}
           loading={index < 8 ? 'eager' : 'lazy'}
+          onLoad={(event) => setIsWide(event.currentTarget.naturalWidth / event.currentTarget.naturalHeight > 1.25)}
           onError={() => setFailed(true)}
         />
       )}
@@ -78,6 +79,57 @@ function App() {
   const [activePhotoIndex, setActivePhotoIndex] = useState<number | null>(null);
   const [isSlideshowPlaying, setIsSlideshowPlaying] = useState(false);
   const [heroFailed, setHeroFailed] = useState(!heroPhoto.src);
+  const [isWeddingFilmOpen, setIsWeddingFilmOpen] = useState(false);
+  const musicRef = useRef<HTMLAudioElement>(null);
+  const [isMusicPlaying, setIsMusicPlaying] = useState(false);
+  const [theme, setTheme] = useState<'red' | 'cream' | 'mobile'>('red');
+  const resumeMusicRef = useRef(false);
+
+  useEffect(() => { fetch('/api/site-settings', { cache: 'no-store' }).then((response) => response.ok ? response.json() as Promise<{ theme?: 'red' | 'cream' | 'mobile' }> : null).then((data) => { if (data?.theme) setTheme(data.theme); }).catch(() => undefined); }, []);
+
+  async function toggleMusic() {
+    const audio = musicRef.current;
+    if (!audio) return;
+    if (audio.paused) {
+      await audio.play();
+      setIsMusicPlaying(true);
+    } else {
+      audio.pause();
+      setIsMusicPlaying(false);
+    }
+  }
+
+  useEffect(() => {
+    const pauseMusic = () => {
+      const audio = musicRef.current;
+      resumeMusicRef.current = Boolean(audio && !audio.paused);
+      audio?.pause();
+    };
+    const resumeMusic = () => {
+      if (resumeMusicRef.current) void musicRef.current?.play();
+    };
+    window.addEventListener('wedding:pause-music', pauseMusic);
+    window.addEventListener('wedding:pause-all', pauseMusic);
+    window.addEventListener('wedding:resume-music', resumeMusic);
+    const pauseWhenLeavingPage = () => { if (document.hidden) pauseMusic(); };
+    document.addEventListener('visibilitychange', pauseWhenLeavingPage);
+    return () => { window.removeEventListener('wedding:pause-music', pauseMusic); window.removeEventListener('wedding:pause-all', pauseMusic); window.removeEventListener('wedding:resume-music', resumeMusic); document.removeEventListener('visibilitychange', pauseWhenLeavingPage); };
+  }, []);
+
+  useEffect(() => {
+    const startMusic = () => {
+      const audio = musicRef.current;
+      if (!audio) return;
+      void audio.play().then(() => setIsMusicPlaying(true)).catch(() => setIsMusicPlaying(false));
+    };
+    const timer = window.setTimeout(startMusic, 3000);
+    const unlockEvents: Array<keyof WindowEventMap> = ['pointerdown', 'touchstart', 'keydown'];
+    unlockEvents.forEach((eventName) => window.addEventListener(eventName, startMusic, { once: true, passive: true }));
+    return () => {
+      window.clearTimeout(timer);
+      unlockEvents.forEach((eventName) => window.removeEventListener(eventName, startMusic));
+    };
+  }, []);
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -129,8 +181,7 @@ function App() {
   };
 
   return (
-    <main>
-      <FallingBlessings />
+    <main className={`theme-${theme}`}>
       <header className="site-header">
         <a className="monogram" href="#home" aria-label="Đăng Khoa và Thuý Duy, về đầu trang">K<span>&amp;</span>D</a>
         <nav aria-label="Điều hướng chính">
@@ -139,7 +190,9 @@ function App() {
           <a href="#guestbook">Sổ lời chúc</a>
         </nav>
         <a className="header-date" href="#date">20.12.2026</a>
+        <button className="music-toggle" type="button" onClick={() => void toggleMusic()} aria-label={isMusicPlaying ? 'Tắt nhạc nền' : 'Bật nhạc nền'}>{isMusicPlaying ? '♫' : '♪'} <span>{isMusicPlaying ? 'Tắt nhạc' : 'Bật nhạc'}</span></button>
       </header>
+      <audio ref={musicRef} loop preload="metadata" src="/audio/under-the-floral-arch.mp3" onPause={() => setIsMusicPlaying(false)} onPlay={() => setIsMusicPlaying(true)} />
 
       <section className="hero" id="home" aria-labelledby="hero-title">
         {!heroFailed && <img className="hero__image" src={heroPhoto.src} alt="Trần Đăng Khoa và Bùi Thị Thuý Duy trong bộ ảnh Pre Wedding" onError={() => setHeroFailed(true)} />}
@@ -186,10 +239,10 @@ function App() {
           <p>Những thước phim Pre Wedding của Đăng Khoa và Thuý Duy.</p>
         </div>
         {weddingVideoUrl ? (
-          <video className="wedding-film" controls playsInline preload="metadata" poster={heroPhoto.src || undefined}>
-            <source src={weddingVideoUrl} type="video/mp4" />
-            Trình duyệt của bạn chưa hỗ trợ phát video.
-          </video>
+          <>
+          <button className="film-poster" type="button" onClick={() => setIsWeddingFilmOpen(true)} aria-label="Phát phim Pre Wedding"><img src={heroPhoto.src} alt="Phim Pre Wedding" /><span className="film-poster__play">▶</span><strong>Phát phim Pre Wedding</strong></button>
+          {isWeddingFilmOpen && <div className="video-lightbox" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setIsWeddingFilmOpen(false); }}><div className="video-lightbox__dialog" role="dialog" aria-modal="true" aria-label="Phim Pre Wedding"><button className="video-lightbox__close" type="button" onClick={() => setIsWeddingFilmOpen(false)} aria-label="Đóng video">×</button><div className="video-lightbox__player"><video className="wedding-film" controls autoPlay playsInline preload="metadata" poster={heroPhoto.src || undefined} onPlay={() => window.dispatchEvent(new Event('wedding:pause-all'))} onPause={() => window.dispatchEvent(new Event('wedding:resume-music'))}><source src={weddingVideoUrl} type="video/mp4" /></video></div></div></div>}
+          </>
         ) : (
           <div className="video-placeholder">
             <span className="video-placeholder__icon" aria-hidden="true">▶</span>

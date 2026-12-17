@@ -20,6 +20,14 @@
 * { box-sizing: border-box; }
 html { scroll-behavior: smooth; scroll-padding-top: 84px; }
 body { margin: 0; min-width: 320px; background: var(--veil); }
+body::after { position: fixed; z-index: 80; top: 18%; left: 50%; width: 180px; height: 180px; pointer-events: none; opacity: 0; content: '✦  ✧  ✦'; color: #f6c768; font-size: 48px; letter-spacing: 22px; text-shadow: 0 0 16px #fff, 0 0 32px #d33a55; transform: translate(-50%, -50%) scale(.2); }
+body[data-firework='true']::after { opacity: 1; animation: wedding-firework 1.3s ease-out both; }
+@keyframes wedding-firework { 0% { transform: translate(-50%, -50%) scale(.2); opacity: 0; } 25% { opacity: 1; } 100% { transform: translate(-50%, -50%) scale(1.8); opacity: 0; } }
+.theme-cream { --deep-sea: #6f5a4d; --basalt: #493a33; --veil: #f5eee4; --sunset: #b58a52; --muted-ink: #7f7065; }
+.theme-cream .hero__veil { background: linear-gradient(180deg, rgb(55 38 28 / 24%), rgb(55 38 28 / 60%)); }
+.theme-mobile { --deep-sea: #8b2638; --basalt: #3a171c; --veil: #f8eee8; }
+.theme-mobile .site-header { padding-inline: 18px; }
+.theme-mobile .section-heading, .theme-mobile .video-timeline__heading, .theme-mobile .guestbook__heading { max-width: 560px; }
 button, a { font: inherit; }
 button { color: inherit; }
 a { color: inherit; }
@@ -56,6 +64,8 @@ img, video { display: block; max-width: 100%; }
 .site-header nav a { opacity: .82; transition: opacity .2s ease; }
 .site-header nav a:hover { opacity: 1; }
 .header-date { border-bottom: 1px solid rgb(255 255 255 / 48%); padding-bottom: 5px; }
+.music-toggle { display: inline-flex; gap: 5px; align-items: center; border: 1px solid rgb(255 255 255 / 55%); border-radius: 999px; padding: 7px 10px; background: rgb(20 31 30 / 28%); color: #fff; cursor: pointer; font-size: 12px; }
+.music-toggle span { font-size: 10px; }
 
 .hero {
   position: relative;
@@ -144,6 +154,11 @@ img, video { display: block; max-width: 100%; }
 .section-heading--light h2 { color: var(--veil); }
 .section-heading p { margin: 13px 0 0; color: rgb(242 239 231 / 67%); font-size: 13px; line-height: 1.7; }
 .wedding-film { width: 100%; max-height: 74vh; background: #0a1111; object-fit: contain; }
+.film-poster { position: relative; display: grid; width: 100%; min-height: min(60vh, 620px); overflow: hidden; border: 0; padding: 0; background: #0a1111; color: #fff; cursor: pointer; place-items: center; }
+.film-poster img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: brightness(.58); transition: transform .5s ease, filter .4s ease; }
+.film-poster:hover img { transform: scale(1.025); filter: brightness(.72); }
+.film-poster__play { position: relative; z-index: 1; display: grid; width: 68px; height: 68px; border: 1px solid #f6c768; border-radius: 50%; background: rgb(23 37 36 / 72%); color: #f6c768; place-items: center; }
+.film-poster strong { position: absolute; z-index: 1; bottom: 24px; color: #fffaf2; font-size: 13px; font-weight: 500; letter-spacing: .12em; text-transform: uppercase; }
 .video-placeholder { display: grid; min-height: 320px; place-content: center; justify-items: center; border: 1px solid rgb(242 239 231 / 15%); color: rgb(242 239 231 / 76%); text-align: center; }
 .video-placeholder__icon { display: grid; width: 54px; height: 54px; margin-bottom: 16px; border: 1px solid rgb(214 164 95 / 70%); border-radius: 50%; color: var(--sunset); font-size: 16px; place-items: center; }
 .video-placeholder p { max-width: 360px; margin: 0 20px; font-size: 13px; line-height: 1.6; }
@@ -168,6 +183,12 @@ img, video { display: block; max-width: 100%; }
 .video-timeline__poster img { object-fit: cover; transition: transform .4s ease, filter .4s ease; }
 .video-timeline__poster:hover img { filter: brightness(.72); transform: scale(1.03); }
 .video-timeline__poster span { position: absolute; top: 50%; left: 50%; display: grid; width: 54px; height: 54px; border: 1px solid #fff; border-radius: 50%; background: rgb(23 37 36 / 72%); color: #fff; place-items: center; transform: translate(-50%, -50%); }
+.video-lightbox { position: fixed; z-index: 40; inset: 0; display: grid; place-items: center; padding: clamp(12px, 3vw, 34px); background: rgb(18 8 12 / 82%); backdrop-filter: blur(9px); }
+.video-lightbox__dialog { position: relative; width: min(100%, 1280px); }
+.video-lightbox__player { width: 100%; aspect-ratio: 16 / 9; overflow: hidden; border: 1px solid rgb(246 199 104 / 55%); border-radius: 12px; background: #090d0d; box-shadow: 0 24px 90px rgb(0 0 0 / 45%); }
+.video-lightbox__player iframe { display: block; width: 100%; height: 100%; border: 0; }
+.video-lightbox__close { position: absolute; z-index: 2; top: -44px; right: 0; display: grid; width: 34px; height: 34px; border: 1px solid rgb(246 199 104 / 70%); border-radius: 50%; background: var(--deep-sea); color: #fff; cursor: pointer; font-size: 21px; line-height: 1; place-items: center; }
+.video-lightbox__dialog p { margin: 10px 0 0; color: rgb(255 250 242 / 75%); font-size: 12px; text-align: center; }
 .video-timeline__copy .section-mark { margin: 0 0 8px; color: var(--deep-sea); }
 .video-timeline__copy h3 { margin: 0 0 12px; font-family: var(--display); font-size: clamp(28px, 3.3vw, 44px); font-weight: 400; line-height: 1; }
 .video-timeline__copy a { color: var(--deep-sea); font-size: 12px; text-decoration: underline; text-underline-offset: 4px; }
@@ -177,11 +198,11 @@ img, video { display: block; max-width: 100%; }
 .section-heading--album h2 { flex-basis: 100%; margin-top: 0; }
 .section-heading--album .section-mark { color: var(--deep-sea); }
 .section-heading--album p { margin: 0 0 5px; color: var(--muted-ink); }
-.album-preview { position: relative; display: block; overflow: hidden; min-height: 480px; margin-top: 48px; border-radius: 28px; color: #fffaf2; text-decoration: none; box-shadow: 0 22px 60px rgb(74 18 24 / 15%); }
+.album-preview { position: relative; display: block; overflow: hidden; min-height: 660px; margin-top: 48px; border-radius: 28px; color: #fffaf2; text-decoration: none; box-shadow: 0 22px 60px rgb(74 18 24 / 15%); }
 .album-preview img, .album-preview__veil { position: absolute; inset: 0; width: 100%; height: 100%; }
 .album-preview img { object-fit: cover; object-position: center 42%; transition: transform .7s cubic-bezier(.2,.65,.25,1); }
 .album-preview__veil { background: linear-gradient(90deg, rgb(10 17 17 / 72%), rgb(10 17 17 / 28%) 58%, rgb(10 17 17 / 48%)); }
-.album-preview__content { position: relative; z-index: 1; display: flex; min-height: 480px; flex-direction: column; align-items: center; justify-content: center; padding: clamp(28px, 6vw, 72px); text-align: center; transform: translateY(-20px); }
+.album-preview__content { position: relative; z-index: 1; display: flex; min-height: 660px; flex-direction: column; align-items: center; justify-content: center; padding: clamp(28px, 6vw, 72px); text-align: center; transform: translateY(-78px); }
 .album-preview__content small { margin-bottom: 12px; color: #f0c985; font-size: 11px; letter-spacing: .16em; }
 .album-preview__brand { margin-bottom: 22px !important; color: #fffaf2 !important; font-weight: 600; letter-spacing: .2em !important; }
 .album-preview__content strong { max-width: 100%; font-family: var(--display); font-size: clamp(28px, 6vw, 68px); font-weight: 400; letter-spacing: -.035em; line-height: .95; white-space: nowrap; }
@@ -191,11 +212,10 @@ img, video { display: block; max-width: 100%; }
 .album-preview:hover img { transform: scale(1.035); }
 .photo-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 11px; align-items: start; }
 .photo-card { position: relative; display: block; overflow: hidden; aspect-ratio: 4 / 5; border: 0; padding: 0; background: #d8d5cc; cursor: zoom-in; text-align: left; }
-.photo-card--wide { grid-column: span 2; aspect-ratio: 1.6 / 1; }
-.photo-card img { width: 100%; height: 100%; object-fit: cover; transition: transform .55s cubic-bezier(.2,.65,.25,1), filter .4s ease; }
+.photo-card img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform .55s cubic-bezier(.2,.65,.25,1), filter .4s ease; }
 .photo-card:hover img { filter: saturate(1.06); transform: scale(1.035); }
 .photo-card__index { position: absolute; right: 11px; bottom: 10px; color: #fff; font-size: 10px; text-shadow: 0 1px 7px rgb(0 0 0 / 70%); }
-.photo-placeholder { display: grid; width: 100%; height: 100%; background: linear-gradient(145deg, #87958d, #314747 48%, #1a3335); color: rgb(255 255 255 / 64%); font-family: var(--display); font-size: 54px; place-items: center; }
+.photo-placeholder { display: grid; width: 100%; aspect-ratio: 4 / 5; background: linear-gradient(145deg, #87958d, #314747 48%, #1a3335); color: rgb(255 255 255 / 64%); font-family: var(--display); font-size: 54px; place-items: center; }
 
 .wishes-section { position: relative; overflow: hidden; padding: clamp(86px, 12vw, 150px) 24px; background: #f3dfe0; text-align: center; }
 .wishes-section__ornament { position: absolute; top: 4px; right: 8vw; color: rgb(23 63 67 / 7%); font-size: clamp(170px, 26vw, 330px); line-height: 1; }
@@ -287,7 +307,9 @@ img, video { display: block; max-width: 100%; }
   .site-header { padding: 19px 20px; }
   .site-header nav { gap: 14px; }
   .site-header nav a { font-size: 10px; }
+  .game-section h2 { font-size: clamp(1.35rem, 7vw, 2.2rem); }
   .header-date { display: none; }
+  .music-toggle span { display: none; }
   .hero { min-height: 760px; min-height: 100svh; }
   .hero__image { object-position: 58% center; }
   .hero__content { --hero-lift: -5vh; padding-top: 90px; }
@@ -313,12 +335,12 @@ img, video { display: block; max-width: 100%; }
   .video-timeline__meta { position: static; justify-content: space-between; transform: none; }
   .video-timeline__copy h3 { font-size: 34px; }
   .album-section { padding: 72px 14px; }
-  .album-preview, .album-preview__content { min-height: 420px; }
+  .album-preview, .album-preview__content { min-height: 560px; }
+  .album-preview__content { transform: translateY(-52px); }
   .section-heading--album { display: block; margin-bottom: 25px; }
   .section-heading--album h2 { margin: 13px 0 7px; }
   .section-heading--album p { font-size: 12px; }
   .photo-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
-  .photo-card--wide { grid-column: span 2; aspect-ratio: 1.35 / 1; }
   .photo-card__index { right: 8px; bottom: 7px; }
   .wishes-section { padding: 84px 22px; }
   .guestbook { padding: 75px 22px; }
@@ -336,6 +358,80 @@ img, video { display: block; max-width: 100%; }
   .lightbox__arrow--prev { left: 2px; }
   .lightbox__arrow--next { right: 2px; }
   .lightbox__content img { max-height: 78vh; }
+}
+
+/* Final contrast guard for the admin console. */
+.admin-page { color-scheme: light; --admin-canvas: #e1e5e2; --admin-surface: #edf0ed; --admin-card: #f2f4f1; --admin-well: #dfe5e0; --admin-ink: #24302b; --admin-muted: #52605a; --admin-accent: #315b73; background: var(--admin-canvas) !important; color: var(--admin-ink) !important; }
+.admin-header, .admin-settings, .admin-game-wishes, .admin-card, .admin-login { background: var(--admin-surface) !important; color: var(--admin-ink) !important; }
+.admin-header h1, .admin-settings h2, .admin-game-wishes h2, .admin-page h2, .admin-card strong, .admin-card p, .admin-login h1 { color: var(--admin-ink) !important; }
+.admin-settings label, .admin-game-wishes > p, .admin-card small { color: var(--admin-muted) !important; }
+.admin-settings input, .admin-settings textarea, .admin-settings select, .admin-game-wishes input, .admin-login input { background: #eef2ee !important; color: var(--admin-ink) !important; }
+.admin-header button, .admin-login button, .admin-settings button, .admin-game-wishes button, .admin-actions button { background: #315b73 !important; color: #f7faf8 !important; }
+.admin-actions .admin-delete, .admin-game-wishes .admin-delete { background: #8f3f4c !important; color: #fff7f7 !important; }
+
+/* Theme switching is managed from the public site; keep admin focused on moderation. */
+#settings > h2:first-of-type + form { display: none !important; }
+#settings > h2:first-of-type { display: none !important; }
+
+/* Dashboard shell inspired by the local DL Soft UI reference. */
+@media (min-width: 900px) {
+  .admin-page { padding-left: 560px !important; padding-right: 42px !important; }
+  .admin-header { min-height: 84px; }
+  .admin-nav { position: fixed; z-index: 10; top: 136px; bottom: 38px; left: 214px; width: 290px; margin: 0; padding: 24px 16px 24px 22px; flex-direction: column; align-items: stretch; justify-content: flex-start; border-radius: 20px; }
+  .admin-nav::before { content: 'ADMIN MENU'; margin: 4px 12px 16px; color: var(--admin-muted); font-size: 10px; font-weight: 700; letter-spacing: .16em; }
+  .admin-nav a { min-height: 56px; padding: 0 18px; border-radius: 15px; font-size: 14px; }
+  .admin-nav a::before { content: '◈'; margin-right: 10px; color: var(--admin-accent); font-size: 13px; }
+  .admin-nav a.is-active::before { content: '◆'; }
+  .admin-settings, .admin-wishes-section, .admin-game-wishes { max-width: 1120px; }
+  .admin-settings { margin-top: 0; }
+  .admin-wishes-section { padding: 28px; border-radius: 26px; background: var(--admin-surface); box-shadow: 8px 10px 18px -7px rgba(70,90,72,.28), -7px -7px 16px -6px rgba(255,255,255,.88); }
+  .admin-wishes-section .admin-list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+  .admin-wishes-section .admin-card { min-height: 196px; display: flex; flex-direction: column; }
+  .admin-wishes-section .admin-actions { margin-top: auto; }
+  .admin-game-wishes { display: grid; gap: 18px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .admin-game-wishes > h2, .admin-game-wishes > p, .admin-game-wishes > form { grid-column: 1 / -1; }
+  .admin-game-wishes > .admin-card { min-height: 128px; display: flex; flex-direction: column; justify-content: space-between; }
+  .admin-page::after { content: '⌂\A 〽\A ◇\A ♧\A ⚙\A ☼'; white-space: pre; position: fixed; z-index: 9; top: 176px; bottom: 166px; left: 54px; width: 82px; display: grid; align-content: space-around; justify-items: center; padding: 14px 0; border-radius: 42px; background: var(--admin-surface); color: var(--admin-accent); font-size: 24px; line-height: 1; text-shadow: 2px 2px 4px rgba(70,45,37,.14), -2px -2px 4px rgba(255,255,255,.8); box-shadow: 8px 10px 18px -7px rgba(70,90,72,.35), -7px -7px 16px -6px rgba(255,255,255,.95); }
+  .admin-nav { box-shadow: inset 5px 5px 11px rgba(70,45,37,.12), inset -5px -5px 11px rgba(255,255,255,.82), 8px 10px 18px -7px rgba(70,90,72,.3), -7px -7px 16px -6px rgba(255,255,255,.9); }
+}
+@media (max-width: 899px) and (min-width: 651px) {
+  .admin-nav a { padding-inline: 10px; }
+}
+
+/* Keep the admin console on one predictable Soft UI palette. This prevents the
+   browser's dark preference from mixing dark chrome with light controls. */
+.admin-page {
+  color-scheme: light;
+  --admin-canvas: #e1e5e2;
+  --admin-surface: #edf0ed;
+  --admin-card: #f2f4f1;
+  --admin-well: #dfe5e0;
+  --admin-ink: #24302b;
+  --admin-muted: #52605a;
+  --admin-accent: #315b73;
+  background: var(--admin-canvas) !important;
+  color: var(--admin-ink) !important;
+}
+.admin-header, .admin-settings, .admin-game-wishes, .admin-card, .admin-login {
+  background: var(--admin-surface) !important;
+  color: var(--admin-ink) !important;
+}
+.admin-header h1, .admin-settings h2, .admin-game-wishes h2, .admin-page h2,
+.admin-card strong, .admin-card p, .admin-login h1 { color: var(--admin-ink) !important; }
+.admin-settings label, .admin-game-wishes > p, .admin-card small { color: var(--admin-muted) !important; }
+.admin-settings input, .admin-settings textarea, .admin-settings select,
+.admin-game-wishes input, .admin-login input {
+  background: #eef2ee !important;
+  color: var(--admin-ink) !important;
+}
+.admin-header button, .admin-login button, .admin-settings button,
+.admin-game-wishes button, .admin-actions button {
+  background: #315b73 !important;
+  color: #f7faf8 !important;
+}
+.admin-actions .admin-delete, .admin-game-wishes .admin-delete {
+  background: #8f3f4c !important;
+  color: #fff7f7 !important;
 }
 
 @media (max-width: 920px) and (min-width: 761px) {
@@ -371,24 +467,70 @@ img, video { display: block; max-width: 100%; }
 .admin-header { display: flex; justify-content: space-between; align-items: start; gap: 24px; margin-bottom: 32px; }
 .admin-list { display: grid; gap: 16px; max-width: 900px; }
 .admin-card { padding: 20px; background: #fffaf2; border: 1px solid #d9cdbd; }
+.admin-game-wishes { max-width: 900px; margin: 28px 0; padding: 22px; background: #f5e5df; border: 1px solid #d9cdbd; }
+.admin-game-wishes h2 { margin-top: 0; }
+.admin-game-wishes form { display: flex; gap: 10px; margin: 16px 0; }
+.admin-game-wishes input { flex: 1; padding: 11px; border: 1px solid #c7b8ab; }
+.admin-page > .admin-header { order: 1; }
+.admin-page > .admin-settings { order: 2; }
+.admin-page > h2:last-of-type, .admin-page > .admin-list:last-child { order: 3; }
+.admin-page > .admin-game-wishes { order: 4; }
 .admin-card strong { display: block; font-size: 18px; }
 .admin-card small { color: #6e655b; }
 .admin-card p { margin: 16px 0 10px; line-height: 1.6; }
 .admin-actions { display: flex; gap: 10px; margin-top: 16px; }
+
+/* DL Soft UI admin skin: one upper-left light source, raised panel + recessed controls. */
+.admin-page {
+  --admin-canvas: #e1e5e2; --admin-surface: #ebeeeb; --admin-card: #eef1ee; --admin-well: #e4e8e5;
+  --admin-ink: #232b28; --admin-muted: #52605a; --admin-accent: #38586b; --admin-line: #ccd3ce;
+  min-height: 100vh; display: block; padding: clamp(18px, 4vh, 42px) clamp(18px, 4vw, 58px); background: var(--admin-canvas); color: var(--admin-ink);
+  font-family: var(--body); isolation: isolate;
+}
+.admin-page::before { position: fixed; z-index: -1; inset: 0; pointer-events: none; content: ''; background: radial-gradient(circle at 12% 8%, rgb(255 255 255 / 38%), transparent 34%), radial-gradient(circle at 88% 90%, rgb(64 90 72 / 10%), transparent 34%); }
+.admin-header, .admin-settings, .admin-game-wishes, .admin-page > .admin-list, .admin-page > h2:last-of-type { max-width: 1120px; margin-inline: auto; }
+.admin-header { display: flex; align-items: center; justify-content: space-between; gap: 18px; margin-bottom: 22px; padding: 20px 24px; border: 1px solid transparent; border-radius: 28px; background: linear-gradient(148deg, #f5f7f4, #e5e9e5) padding-box, linear-gradient(148deg, #fcfdfb, #bfcac2) border-box; box-shadow: 11px 13px 24px -7px #405a4849, -9px -9px 20px -6px #ffffffe0; }
+.admin-header h1 { margin: 0; color: var(--admin-ink); font-family: var(--body); font-size: clamp(26px, 4vw, 40px); font-weight: 650; letter-spacing: -.045em; }
+.admin-header button, .admin-login button, .admin-settings button, .admin-game-wishes button, .admin-actions button { min-height: 40px; border: 1px solid transparent; border-radius: 12px; padding: 0 16px; background: linear-gradient(148deg, var(--admin-accent), #294758) padding-box, linear-gradient(148deg, #698b9e, #263f4d) border-box; color: #f6f8f6; cursor: pointer; font-size: 13px; font-weight: 600; box-shadow: 3px 4px 6px -2px #405a4849, -2px -2px 5px -1px #ffffffe0; transition: transform .16s ease, box-shadow .16s ease; }
+.admin-header button:hover, .admin-login button:hover, .admin-settings button:hover, .admin-game-wishes button:hover, .admin-actions button:hover { transform: translateY(-1px); box-shadow: 4px 6px 8px -2px #405a4849, -2px -2px 6px -1px #ffffffe0; }
+.admin-header button:active, .admin-login button:active, .admin-settings button:active, .admin-game-wishes button:active, .admin-actions button:active { transform: scale(.97); }
+.admin-settings, .admin-game-wishes, .admin-page > .admin-list { margin-bottom: 22px; padding: 22px; border: 1px solid transparent; border-radius: 20px; background: linear-gradient(148deg, #f5f7f4, #e5e9e5) padding-box, linear-gradient(148deg, #fcfdfb, #bfcac2) border-box; box-shadow: 6px 8px 13px -5px #405a4849, -4px -4px 11px -5px #ffffffe0; }
+.admin-settings h2, .admin-game-wishes h2, .admin-page > h2:last-of-type { margin: 0 0 14px; font-family: var(--body); font-size: 16px; font-weight: 650; letter-spacing: -.02em; }
+.admin-settings form, .admin-game-wishes form { display: grid; gap: 12px; }
+.admin-settings label { display: grid; gap: 7px; color: var(--admin-muted); font-size: 12px; font-weight: 650; }
+.admin-settings input, .admin-settings textarea, .admin-settings select, .admin-game-wishes input, .admin-login input { width: 100%; min-height: 42px; border: 1px solid transparent; border-radius: 11px; padding: 11px 13px; background: linear-gradient(148deg, #dae1dc, #edf1ed) padding-box, linear-gradient(148deg, #bfcac2, #fcfdfb) border-box; color: var(--admin-ink); box-shadow: inset 3px 4px 6px -2px #405a4849, inset -2px -2px 5px -1px #ffffffe0; font: inherit; font-size: 13px; }
+.admin-settings textarea { resize: vertical; }
+.admin-settings input:focus-visible, .admin-settings textarea:focus-visible, .admin-settings select:focus-visible, .admin-game-wishes input:focus-visible, .admin-login input:focus-visible { outline: 2px solid #376680; outline-offset: 2px; }
+.admin-game-wishes { background: linear-gradient(148deg, #f0f3f0, #e1e7e2) padding-box, linear-gradient(148deg, #fcfdfb, #bfcac2) border-box; }
+.admin-game-wishes > p { margin: 0 0 14px; color: var(--admin-muted); font-size: 12px; line-height: 1.55; }
+.admin-game-wishes form { grid-template-columns: 1fr auto; }
+.admin-page > h2:last-of-type { margin-bottom: 10px; }
+.admin-page > .admin-list { display: grid; gap: 12px; padding: 0; background: transparent; border: 0; box-shadow: none; }
+.admin-card { padding: 18px; border: 1px solid transparent; border-radius: 16px; background: linear-gradient(148deg, #f5f7f4, #e5e9e5) padding-box, linear-gradient(148deg, #fcfdfb, #bfcac2) border-box; box-shadow: 6px 8px 13px -5px #405a4849, -4px -4px 11px -5px #ffffffe0; }
+.admin-card strong { font-size: 14px; font-weight: 650; }
+.admin-card small { color: var(--admin-muted); font-size: 11px; }
+.admin-card p { margin: 12px 0 8px; color: var(--admin-ink); font-size: 14px; line-height: 1.55; }
+.admin-actions { flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.admin-actions .admin-delete, .admin-game-wishes .admin-delete { background: linear-gradient(148deg, #efdee0, #e5cdd1) padding-box, linear-gradient(148deg, #f7e6e8, #bc8791) border-box; color: #873e4c; }
+.admin-login { width: min(100%, 420px); margin: 12vh auto; padding: 30px; border: 1px solid transparent; border-radius: 26px; background: linear-gradient(148deg, #f5f7f4, #e5e9e5) padding-box, linear-gradient(148deg, #fcfdfb, #bfcac2) border-box; box-shadow: 11px 13px 24px -7px #405a4849, -9px -9px 20px -6px #ffffffe0; }
+.admin-login h1 { font-family: var(--body); font-weight: 650; }
+@media (max-width: 650px) { .admin-page { padding: 14px; } .admin-header { align-items: flex-start; padding: 16px; border-radius: 22px; } .admin-header h1 { font-size: 25px; } .admin-settings, .admin-game-wishes { padding: 16px; border-radius: 18px; } .admin-game-wishes form { grid-template-columns: 1fr; } .admin-actions button { flex: 1 1 110px; } }
+@media (prefers-color-scheme: dark) { .admin-page { --admin-canvas: #111110; --admin-surface: #191b1b; --admin-card: #242729; --admin-well: #151616; --admin-ink: #e7edf5; --admin-muted: #a5b3c1; --admin-line: #34414d; --admin-accent: #77a9ea; background: var(--admin-canvas); } .admin-header, .admin-settings, .admin-game-wishes, .admin-card, .admin-login { background: linear-gradient(148deg, #282c2f, #1e2020) padding-box, linear-gradient(148deg, #4a637c, #121516) border-box; box-shadow: 11px 13px 24px -7px #030405dc, -9px -9px 20px -6px #8bb8ea32; } .admin-settings input, .admin-settings textarea, .admin-settings select, .admin-game-wishes input, .admin-login input { background: linear-gradient(148deg, #111212, #1a1d20) padding-box, linear-gradient(148deg, #121516, #4a637c) border-box; color: var(--admin-ink); } }
 .admin-actions button:last-child { background: #8f3f3f; }
 .admin-actions .admin-delete { background: #5b1f27; }
 .admin-settings { order: 3; display: grid; gap: 10px; max-width: 900px; margin: 32px 0 0; padding: 20px; background: #fffaf2; border: 1px solid #d9cdbd; }
 .admin-list { order: 2; }
 .admin-settings h2 { margin: 0 0 6px; font-size: 22px; }
 .admin-settings label { font-weight: 700; font-size: 14px; }
+.admin-settings input { width: 100%; box-sizing: border-box; padding: 12px; border: 1px solid #b9aa98; background: white; font: inherit; }
 .admin-settings textarea { width: 100%; box-sizing: border-box; padding: 12px; border: 1px solid #b9aa98; background: white; resize: vertical; font: inherit; line-height: 1.5; }
 .admin-settings button { width: fit-content; border: 0; padding: 11px 16px; background: var(--admin-ink); color: #fffaf2; cursor: pointer; }
 .game-section { padding: 88px max(24px, 8vw); background: #f6e4df; color: var(--basalt); text-align: center; }
 .game-section__heading { max-width: 620px; margin: 0 auto 28px; }
-.game-section h2 { margin: 10px 0; font-family: 'Cormorant Garamond', serif; font-size: clamp(2.2rem, 5vw, 4rem); font-weight: 500; }
+.game-section h2 { margin: 10px 0; font-family: 'Cormorant Garamond', serif; font-size: clamp(1.85rem, 3.7vw, 3.5rem); font-weight: 500; letter-spacing: -.035em; white-space: nowrap; }
 .game-start, .game-link { display: inline-flex; gap: 12px; align-items: center; border: 1px solid rgb(216 165 84 / 40%); border-radius: 999px; padding: 13px 20px; background: rgb(58 23 28 / 92%); color: #fffaf2; text-decoration: none; cursor: pointer; }
 .game-board { position: relative; max-width: 900px; margin: 0 auto; }
-.game-board canvas { display: block; width: 100%; height: min(54vw, 440px); min-height: 280px; border: 1px solid #d9cdbd; border-radius: 4px; cursor: crosshair; touch-action: none; }
+.game-board canvas { display: block; width: 100%; height: min(54vw, 440px); min-height: 280px; border: 1px solid #d9cdbd; border-radius: 4px; cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Cpath d='M16 27S4 20 4 11.5A6.5 6.5 0 0 1 16 8a6.5 6.5 0 0 1 12 3.5C28 20 16 27 16 27Z' fill='%23b32842' stroke='%23fffaf2' stroke-width='2'/%3E%3C/svg%3E") 16 16, pointer; touch-action: none; }
 .game-loading { position: absolute; z-index: 3; inset: 0; display: grid; align-content: center; justify-items: center; gap: 14px; border-radius: 4px; background: rgb(58 23 28 / 72%); color: #fffaf2; font-size: 14px; backdrop-filter: blur(7px); }
 .game-loading__spinner { width: 34px; height: 34px; border: 2px solid rgb(255 250 242 / 35%); border-top-color: var(--sunset); border-radius: 50%; animation: game-spin .8s linear infinite; }
 .game-score { margin: 14px 0; color: #6e655b; }
@@ -399,67 +541,34 @@ img, video { display: block; max-width: 100%; }
 .game-over strong { color: #9b5f57; font-size: 1.15rem; }
 @keyframes game-spin { to { transform: rotate(360deg); } }
 
-.falling-blessings {
-  position: fixed;
-  inset: 0;
-  z-index: 4;
-  overflow: hidden;
-  pointer-events: none;
+/* Admin navigation: floating Soft UI rail */
+.admin-header { position: sticky; top: 18px; z-index: 5; gap: 24px; }
+.admin-brand { display: flex; align-items: center; gap: 14px; min-width: max-content; }
+.admin-brand-mark { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 18px; color: var(--admin-accent); background: var(--admin-well); box-shadow: inset 3px 3px 7px rgba(70,45,37,.12), inset -3px -3px 7px rgba(255,255,255,.72); font: 600 15px/1 'Cormorant Garamond', serif; }
+.admin-eyebrow { margin: 0 0 4px; color: var(--admin-muted); font-size: 10px; letter-spacing: .16em; text-transform: uppercase; }
+.admin-brand h1 { margin: 0; font-size: clamp(24px, 3vw, 34px); }
+.admin-nav { display: flex; align-items: center; justify-content: center; gap: 8px; margin-left: auto; padding: 7px; border-radius: 18px; background: var(--admin-well); box-shadow: inset 3px 3px 7px rgba(70,45,37,.1), inset -3px -3px 7px rgba(255,255,255,.72); }
+.admin-nav a { display: inline-flex; align-items: center; min-height: 38px; padding: 0 14px; border-radius: 13px; color: var(--admin-muted); font-size: 12px; font-weight: 700; text-decoration: none; transition: .2s ease; }
+.admin-nav a:hover, .admin-nav a:focus-visible { color: var(--admin-ink); background: rgba(255,255,255,.44); outline: none; }
+.admin-nav a.is-active { color: var(--admin-accent); background: var(--admin-card); box-shadow: 3px 3px 8px rgba(70,45,37,.12), -3px -3px 8px rgba(255,255,255,.78); }
+.admin-logout { margin-left: 0 !important; white-space: nowrap; }
+.admin-section-heading { display: flex; align-items: end; justify-content: space-between; gap: 16px; margin-bottom: 18px; }
+.admin-section-heading h2 { margin: 0; }
+.admin-count { padding: 8px 12px; border-radius: 999px; color: var(--admin-accent); background: var(--admin-well); box-shadow: inset 2px 2px 5px rgba(70,45,37,.1), inset -2px -2px 5px rgba(255,255,255,.72); font-size: 11px; font-weight: 700; }
+html { scroll-behavior: smooth; }
+@media (max-width: 760px) {
+  .admin-header { position: static; flex-wrap: wrap; }
+  .admin-brand { flex: 1 1 100%; }
+  .admin-nav { order: 3; width: 100%; justify-content: flex-start; overflow-x: auto; margin-left: 0; }
+  .admin-nav a { flex: 0 0 auto; }
+  .admin-logout { margin-left: auto !important; }
 }
 
-.falling-blessings__item {
-  position: absolute;
-  top: -40px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  line-height: 1;
-  opacity: 0;
-  will-change: transform, opacity;
-  animation-name: blessing-fall;
-  animation-timing-function: linear;
-  animation-iteration-count: infinite;
-}
-
-.falling-blessings__item--crimson { color: #9e2a3b; }
-.falling-blessings__item--rose { color: #c96f74; }
-.falling-blessings__item--gold { color: #d8a554; }
-
-.falling-blessings__hy {
-  font-family: var(--display);
-  font-weight: 600;
-  text-shadow: 0 1px 6px rgb(255 250 242 / 55%);
-}
-
-@keyframes blessing-fall {
-  0% {
-    transform: translate3d(0, -10vh, 0) rotate(-8deg);
-    opacity: 0;
-  }
-  10% {
-    opacity: var(--fall-opacity, 0.42);
-  }
-  50% {
-    transform: translate3d(var(--fall-sway, 18px), 50vh, 0) rotate(12deg);
-    opacity: var(--fall-opacity, 0.42);
-  }
-  88% {
-    opacity: var(--fall-opacity, 0.42);
-  }
-  100% {
-    transform: translate3d(calc(var(--fall-sway, 18px) * -0.5), 110vh, 0) rotate(-10deg);
-    opacity: 0;
-  }
-}
-
-@media (max-width: 640px) {
-  .falling-blessings__item--desktop-only {
-    display: none;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .falling-blessings {
-    display: none;
-  }
-}
+/* Final contrast guard for the admin console (after legacy rules). */
+.admin-page { color-scheme: light; --admin-canvas: #e1e5e2; --admin-surface: #edf0ed; --admin-card: #f2f4f1; --admin-well: #dfe5e0; --admin-ink: #24302b; --admin-muted: #52605a; --admin-accent: #315b73; background: var(--admin-canvas) !important; color: var(--admin-ink) !important; }
+.admin-header, .admin-settings, .admin-game-wishes, .admin-card, .admin-login { background: var(--admin-surface) !important; color: var(--admin-ink) !important; }
+.admin-header h1, .admin-settings h2, .admin-game-wishes h2, .admin-page h2, .admin-card strong, .admin-card p, .admin-login h1 { color: var(--admin-ink) !important; }
+.admin-settings label, .admin-game-wishes > p, .admin-card small { color: var(--admin-muted) !important; }
+.admin-settings input, .admin-settings textarea, .admin-settings select, .admin-game-wishes input, .admin-login input { background: #eef2ee !important; color: var(--admin-ink) !important; }
+.admin-header button, .admin-login button, .admin-settings button, .admin-game-wishes button, .admin-actions button { background: #315b73 !important; color: #f7faf8 !important; }
+.admin-actions .admin-delete, .admin-game-wishes .admin-delete { background: #8f3f4c !important; color: #fff7f7 !important; }

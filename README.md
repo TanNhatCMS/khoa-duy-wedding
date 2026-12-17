@@ -8,7 +8,7 @@ Wedding website for Trần Đăng Khoa and Bùi Thị Thuý Duy. The site is a R
 - Wedding mini-game built with Three.js: catch red wedding cards, show approved wishes in-game, play game music at a controlled volume and play a Web Audio wedding-card chime when a card is caught.
 - Guestbook backed by Cloudflare D1. Each sender can submit once, edit within the allowed window, and see the moderation state.
 - Automatic moderation checks both the sender name and message. It rejects profanity, spam, advertising, links, sensitive content, nonsense and messages unrelated to Đăng Khoa and Thuý Duy.
-- Moderation uses Cloudflare Workers AI first (`@cf/meta/llama-3.1-8b-instruct-fast`) with OpenAI moderation/chat fallback when configured.
+- Moderation uses Cloudflare Workers AI first (`@cf/meta/llama-3.1-8b-instruct-fp8`) and switches to OpenAI automatically when Llama is unavailable. OpenAI fallback uses Vercel AI SDK structured output (`ai` + `@ai-sdk/openai`) with `gpt-4o-mini` as the safe default.
 - Admin dashboard at `/admin`, styled with the DL Soft UI reference: overview, filters, approval/rejection/delete actions, prompt settings, and game-wish management.
 - Approved guest wishes are also available to the game; curated game wishes are stored separately in D1.
 

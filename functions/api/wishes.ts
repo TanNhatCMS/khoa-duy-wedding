@@ -1,3 +1,5 @@
+import { reviewWishWithOpenAI } from '../lib/ai-moderation.ts';
+
 type WishRow = { id: string; name: string; message: string; createdAt: string; status?: string };
 type AiResult = { response?: string };
 type D1Statement = {
@@ -56,19 +58,6 @@ function parseDecision(raw: string) {
   const value = JSON.parse(match[0]) as Decision;
   if (typeof value.relevant !== 'boolean' || typeof value.spam !== 'boolean' || typeof value.sensitive !== 'boolean') throw new Error('Invalid AI decision');
   return { ...value, name_ok: typeof value.name_ok === 'boolean' ? value.name_ok : true, message_ok: typeof value.message_ok === 'boolean' ? value.message_ok : value.relevant };
-}
-
-async function openAiDecision(env: Env, name: string, message: string, settings: { namePrompt: string; messagePrompt: string }) {
-  if (!env.OPENAI_API_KEY) throw new Error('OpenAI fallback is not configured');
-  const headers = { Authorization: `Bearer ${env.OPENAI_API_KEY}`, 'Content-Type': 'application/json' };
-  const moderationResponse = await fetch('https://api.openai.com/v1/moderations', { method: 'POST', headers, body: JSON.stringify({ model: 'omni-moderation-latest', input: [{ type: 'text', text: name }, { type: 'text', text: message }] }) });
-  if (!moderationResponse.ok) throw new Error('OpenAI moderation failed');
-  const moderation = await moderationResponse.json() as { results?: Array<{ flagged?: boolean }> };
-  if (moderation.results?.some((result) => result.flagged)) return { name_ok: true, message_ok: false, relevant: false, spam: false, sensitive: true, reason: 'OpenAI Moderation phát hiện nội dung không an toàn.' } satisfies Decision;
-  const response = await fetch('https://api.openai.com/v1/chat/completions', { method: 'POST', headers, body: JSON.stringify({ model: env.OPENAI_MODEL || 'gpt-4o-mini', temperature: 0, max_tokens: 160, response_format: { type: 'json_object' }, messages: [{ role: 'system', content: `Bạn là bộ kiểm duyệt sổ lời chúc cưới. Đánh giá riêng tên và nội dung.\nQuy tắc tên: ${settings.namePrompt}\nQuy tắc nội dung: ${settings.messagePrompt}\nChỉ relevant nếu lời nhắn dành cho Khoa và Duy. Bắt buộc trả đúng JSON với các khóa name_ok, message_ok, relevant, spam, sensitive, reason.` }, { role: 'user', content: JSON.stringify({ name, message }) }] }) });
-  if (!response.ok) throw new Error('OpenAI decision failed');
-  const data = await response.json() as { choices?: Array<{ message?: { content?: string } }> };
-  return parseDecision(data.choices?.[0]?.message?.content || '');
 }
 
 function getCookie(request: Request, name: string) {
@@ -180,7 +169,7 @@ export async function onRequestPost({ request, env }: Context) {
     }
   } catch {
     // Llama/model/binding failure: immediately switch to OpenAI in the same request.
-    try { verdict = await openAiDecision(env, name, message, settings); }
+    try { verdict = await reviewWishWithOpenAI(env, { name, message }, settings); }
     catch {
       aiStatus = 'pending';
       aiReason = 'AI tạm thời không phản hồi; chờ admin kiểm duyệt thủ công.';
