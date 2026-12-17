@@ -376,6 +376,7 @@ img, video { display: block; max-width: 100%; }
 .admin-card p { margin: 16px 0 10px; line-height: 1.6; }
 .admin-actions { display: flex; gap: 10px; margin-top: 16px; }
 .admin-actions button:last-child { background: #8f3f3f; }
+.admin-actions .admin-delete { background: #5b1f27; }
 .admin-settings { order: 3; display: grid; gap: 10px; max-width: 900px; margin: 32px 0 0; padding: 20px; background: #fffaf2; border: 1px solid #d9cdbd; }
 .admin-list { order: 2; }
 .admin-settings h2 { margin: 0 0 6px; font-size: 22px; }
