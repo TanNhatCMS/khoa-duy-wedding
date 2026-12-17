@@ -8,7 +8,6 @@
     "build": "tsc -b && vite build",
     "test:wishes": "node scripts/test-wishes.mjs",
     "preview": "vite preview",
-    "upload:media": "pwsh -NoProfile -File scripts/upload-media.ps1"
   },
   "dependencies": {
     "@types/three": "^0.187.0",

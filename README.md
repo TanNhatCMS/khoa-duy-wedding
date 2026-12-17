@@ -41,24 +41,6 @@ UPDATE wishes SET status = 'rejected' WHERE id = 'PASTE_ID_HERE' AND status = 'p
 
 For local end-to-end testing, build with the public test site key `1x00000000000000000000AA`, then use a local D1 binding and the matching test secret `1x0000000000000000000000000000000AA` with `wrangler pages dev dist --d1 DB --binding TURNSTILE_SECRET_KEY=...`. The test keys must never be used for a public deployment.
 
-## Create and upload R2 media
-
-Create an R2 bucket named `khoa-duy-wedding-media` in the Cloudflare dashboard, then authenticate Wrangler with `npx wrangler login`. From the project directory run:
-
-```powershell
-npm run upload:media
-```
-
-The upload script expects the local folder `%USERPROFILE%\Pictures\Pre Wedding`, validates that it contains exactly 42 JPG/JPEG files and one MP4, then uploads them under the short names in `media-map.csv` at `wedding/photos/` and `wedding/video/phim-cuoi.mp4`. The local originals are preserved. To use a different folder or bucket:
-
-```powershell
-pwsh -NoProfile -File scripts/upload-media.ps1 -BucketName another-bucket -SourceFolder 'D:\Photos\Pre Wedding'
-```
-
-The 102 MB MP4 fits Wrangler's current per-object upload limit. For a very large media set, use an S3-compatible multipart uploader instead.
-
-The bucket's Public Development URL is `https://pub-d8348a294e3b48919f12f3b407a7c9bd.r2.dev`. A public bucket makes its objects accessible to anyone who knows their URLs. The public development URL is intended for testing; a custom domain can be added later if desired.
-
 ## Cloudflare Pages deployment
 
 - GitHub project/repository slug: `khoa-duy-wedding`
@@ -71,7 +53,7 @@ The `.env` file is ignored by Git. The R2 public URL is not a credential, but it
 
 ## Supplied media
 
-The source media lives outside the repository at `%USERPROFILE%\Pictures\Pre Wedding`. This repository intentionally contains only filenames and the upload script, so deploying the Pages site does not commit or duplicate the 42 photos or MP4.
+The source media lives outside the repository at `%USERPROFILE%\Pictures\Pre Wedding`; deploying the Pages site does not commit or duplicate the 42 photos or MP4.
 
 ## Known content to complete
 
