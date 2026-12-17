@@ -2,6 +2,27 @@ type D1Statement = { bind: (...values: unknown[]) => D1Statement; all: <T>() => 
 type Env = { DB?: { prepare: (query: string) => D1Statement }; ADMIN_PASSWORD?: string };
 type Context = { request: Request; env: Env };
 type Row = { id: string; name: string; message: string; status: string; aiStatus: string; aiReason: string; createdAt: string; moderatedAt: string | null };
+const DEFAULT_GAME_WISHES = [
+  'Trăm năm hạnh phúc!',
+  'Mãi yêu thương và đồng hành cùng nhau!',
+  'Chúc Trần Đăng Khoa và Bùi Thị Thuý Duy luôn ngọt ngào!',
+  'Một đời bình an, vạn dặm có nhau!',
+  'Sớm đầy nhà tiếng cười trẻ thơ!',
+];
+
+function parseGameWishes(raw?: string): string[] {
+  if (!raw) return DEFAULT_GAME_WISHES;
+  try {
+    const parsed = JSON.parse(raw);
+    if (Array.isArray(parsed)) {
+      const cleaned = parsed.filter((item): item is string => typeof item === 'string' && item.trim().length > 0).map((item) => item.trim());
+      if (cleaned.length > 0) return cleaned;
+    }
+  } catch {
+    // Fallback to default wishes if stored JSON is malformed
+  }
+  return DEFAULT_GAME_WISHES;
+}
 const cookieName = 'khoa_duy_admin';
 const tokenSalt = 'khoa-duy-wedding-admin-v1';
 
@@ -26,9 +47,13 @@ export async function onRequestGet({ request, env }: Context) {
   if (!env.DB) return response({ message: 'Admin chưa được cấu hình.' }, 503);
   if (!await isAdmin(request, env)) return response({ message: 'Chưa đăng nhập.' }, 401);
   const { results } = await env.DB.prepare("SELECT id, name, message, status, CASE WHEN ai_status = 'rejected' AND ai_reason LIKE '%phù hợp%' THEN 'approved' ELSE ai_status END AS aiStatus, ai_reason AS aiReason, created_at AS createdAt, moderated_at AS moderatedAt FROM wishes ORDER BY created_at DESC LIMIT 100").all<Row>();
-  const settingsRows = await env.DB.prepare("SELECT key, value FROM moderation_settings WHERE key IN ('name_prompt', 'message_prompt')").all<{ key: string; value: string }>();
+  const settingsRows = await env.DB.prepare("SELECT key, value FROM moderation_settings WHERE key IN ('name_prompt', 'message_prompt', 'game_wishes')").all<{ key: string; value: string }>();
   const settings = Object.fromEntries(settingsRows.results.map((row) => [row.key, row.value]));
-  return response({ wishes: results, settings: { namePrompt: settings.name_prompt || '', messagePrompt: settings.message_prompt || '' } });
+  return response({
+    wishes: results,
+    settings: { namePrompt: settings.name_prompt || '', messagePrompt: settings.message_prompt || '' },
+    gameWishes: parseGameWishes(settings.game_wishes),
+  });
 }
 
 export async function onRequestPost({ request, env }: Context) {
@@ -39,12 +64,24 @@ export async function onRequestPost({ request, env }: Context) {
     return response({ ok: true }, 200, { 'Set-Cookie': `${cookieName}=${await tokenFor(env.ADMIN_PASSWORD)}; Max-Age=28800; Path=/; HttpOnly; Secure; SameSite=Strict` });
   }
   if (!env.DB || !await isAdmin(request, env)) return response({ message: 'Chưa đăng nhập.' }, 401);
-  const body = await request.json().catch(() => null) as { id?: string; status?: 'approved' | 'rejected'; action?: string; namePrompt?: string; messagePrompt?: string } | null;
+  const body = await request.json().catch(() => null) as { id?: string; status?: 'approved' | 'rejected'; action?: string; namePrompt?: string; messagePrompt?: string; gameWishes?: unknown } | null;
   if (body?.action === 'save-settings') {
     if (!body.namePrompt?.trim() || !body.messagePrompt?.trim() || body.namePrompt.length > 2000 || body.messagePrompt.length > 4000) return response({ message: 'Prompt không hợp lệ.' }, 400);
     await env.DB.prepare("INSERT INTO moderation_settings (key, value, updated_at) VALUES ('name_prompt', ?, strftime('%Y-%m-%dT%H:%M:%fZ', 'now')) ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at").bind(body.namePrompt.trim()).run();
     await env.DB.prepare("INSERT INTO moderation_settings (key, value, updated_at) VALUES ('message_prompt', ?, strftime('%Y-%m-%dT%H:%M:%fZ', 'now')) ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at").bind(body.messagePrompt.trim()).run();
     return response({ ok: true });
+  }
+  if (body?.action === 'save-game-wishes') {
+    if (!Array.isArray(body.gameWishes)) return response({ message: 'Danh sách câu chúc không hợp lệ.' }, 400);
+    const cleaned = body.gameWishes
+      .filter((item): item is string => typeof item === 'string')
+      .map((item) => item.trim())
+      .filter((item) => item.length > 0);
+    if (cleaned.length === 0 || cleaned.length > 30 || cleaned.some((item) => item.length > 200)) {
+      return response({ message: 'Cần từ 1 đến 30 câu chúc, mỗi câu tối đa 200 ký tự.' }, 400);
+    }
+    await env.DB.prepare("INSERT INTO moderation_settings (key, value, updated_at) VALUES ('game_wishes', ?, strftime('%Y-%m-%dT%H:%M:%fZ', 'now')) ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at").bind(JSON.stringify(cleaned)).run();
+    return response({ ok: true, gameWishes: cleaned });
   }
   if (!body?.id || !body.status || !['approved', 'rejected'].includes(body.status)) return response({ message: 'Dữ liệu không hợp lệ.' }, 400);
   // Manual moderation is separate from the original AI decision. Never

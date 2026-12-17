@@ -1050,6 +1050,112 @@
   gap: 8px;
 }
 
+/* ---------- Game Wishes Manager ---------- */
+.adm-game-add {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+
+.adm-game-add .adm-input {
+  flex: 1 1 auto;
+}
+
+.adm-game-list {
+  display: grid;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.adm-game-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  background: var(--adm-surface-muted);
+  border: 1px solid var(--adm-border);
+  border-radius: var(--adm-radius-sm);
+}
+
+.adm-game-index {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  background: var(--adm-surface);
+  border: 1px solid var(--adm-border);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--adm-ink-muted);
+}
+
+.adm-game-row .adm-input {
+  height: 38px;
+  flex: 1 1 auto;
+}
+
+.adm-game-row__actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.adm-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border: 1px solid var(--adm-border);
+  border-radius: 6px;
+  background: var(--adm-surface);
+  color: var(--adm-ink-muted);
+  cursor: pointer;
+}
+
+.adm-icon-btn:hover:not(:disabled) {
+  border-color: var(--adm-border-strong);
+  color: var(--adm-ink);
+}
+
+.adm-icon-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.adm-icon-btn--danger:hover:not(:disabled) {
+  background: var(--adm-danger-bg);
+  border-color: var(--adm-danger-border);
+  color: var(--adm-danger-ink);
+}
+
+.adm-game-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid var(--adm-border);
+}
+
+@media (max-width: 540px) {
+  .adm-game-add {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .adm-game-row {
+    flex-wrap: wrap;
+  }
+  .adm-game-row .adm-input {
+    min-width: 180px;
+  }
+}
+
 /* ---------- Modal Dialog ---------- */
 .adm-modal-backdrop {
   position: fixed;

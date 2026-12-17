@@ -17,13 +17,22 @@ type Settings = {
   messagePrompt: string;
 };
 
-type NavSection = 'overview' | 'wishes' | 'settings';
+type NavSection = 'overview' | 'wishes' | 'game' | 'settings';
 type StatusFilter = 'all' | 'pending' | 'approved' | 'rejected';
 type SortOrder = 'newest' | 'oldest';
 type Banner = { type: 'success' | 'error'; text: string } | null;
 
 const NAME_PROMPT_MAX = 2000;
 const MESSAGE_PROMPT_MAX = 4000;
+const GAME_WISH_MAX_LENGTH = 200;
+const GAME_WISH_MAX_COUNT = 30;
+const DEFAULT_GAME_WISHES = [
+  'Trăm năm hạnh phúc!',
+  'Mãi yêu thương và đồng hành cùng nhau!',
+  'Chúc Trần Đăng Khoa và Bùi Thị Thuý Duy luôn ngọt ngào!',
+  'Một đời bình an, vạn dặm có nhau!',
+  'Sớm đầy nhà tiếng cười trẻ thơ!',
+];
 
 function normalizeStatus(status: string): 'approved' | 'rejected' | 'pending' {
   if (status === 'approved') return 'approved';
@@ -161,6 +170,43 @@ function IconLogout() {
   );
 }
 
+function IconGamepad() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <line x1="6" y1="12" x2="10" y2="12" />
+      <line x1="8" y1="10" x2="8" y2="14" />
+      <line x1="15" y1="13" x2="15.01" y2="13" />
+      <line x1="18" y1="11" x2="18.01" y2="11" />
+      <rect x="2" y="6" width="20" height="12" rx="4" />
+    </svg>
+  );
+}
+
+function IconPlus() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <line x1="12" y1="5" x2="12" y2="19" />
+      <line x1="5" y1="12" x2="19" y2="12" />
+    </svg>
+  );
+}
+
+function IconArrowUp() {
+  return (
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <polyline points="18 15 12 9 6 15" />
+    </svg>
+  );
+}
+
+function IconArrowDown() {
+  return (
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <polyline points="6 9 12 15 18 9" />
+    </svg>
+  );
+}
+
 function IconExternal() {
   return (
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -198,6 +244,9 @@ export default function Admin() {
 
   const [wishes, setWishes] = useState<Wish[]>([]);
   const [settings, setSettings] = useState<Settings>({ namePrompt: '', messagePrompt: '' });
+  const [gameWishes, setGameWishes] = useState<string[]>(DEFAULT_GAME_WISHES);
+  const [newGameWish, setNewGameWish] = useState('');
+  const [savingGameWishes, setSavingGameWishes] = useState(false);
   const [banner, setBanner] = useState<Banner>(null);
   const [loginError, setLoginError] = useState('');
   const [lastSyncedAt, setLastSyncedAt] = useState<Date | null>(null);
@@ -230,6 +279,9 @@ export default function Admin() {
             namePrompt: data.settings.namePrompt ?? '',
             messagePrompt: data.settings.messagePrompt ?? '',
           });
+        }
+        if (Array.isArray(data.gameWishes) && data.gameWishes.length > 0) {
+          setGameWishes(data.gameWishes);
         }
         setLastSyncedAt(new Date());
       } else if (response.status === 401) {
@@ -353,6 +405,72 @@ export default function Admin() {
       setBanner({ type: 'error', text: 'Lỗi kết nối khi lưu cài đặt.' });
     } finally {
       setSavingSettings(false);
+    }
+  }
+
+  function addGameWish() {
+    const trimmed = newGameWish.trim();
+    if (!trimmed) return;
+    if (gameWishes.length >= GAME_WISH_MAX_COUNT) {
+      setBanner({ type: 'error', text: `Chỉ hỗ trợ tối đa ${GAME_WISH_MAX_COUNT} câu chúc cho game.` });
+      return;
+    }
+    setGameWishes((prev) => [...prev, trimmed.slice(0, GAME_WISH_MAX_LENGTH)]);
+    setNewGameWish('');
+    setBanner(null);
+  }
+
+  function updateGameWish(index: number, value: string) {
+    setGameWishes((prev) => prev.map((item, idx) => (idx === index ? value : item)));
+  }
+
+  function moveGameWish(index: number, direction: -1 | 1) {
+    const target = index + direction;
+    if (target < 0 || target >= gameWishes.length) return;
+    setGameWishes((prev) => {
+      const next = [...prev];
+      const [moved] = next.splice(index, 1);
+      next.splice(target, 0, moved);
+      return next;
+    });
+  }
+
+  function removeGameWish(index: number) {
+    if (gameWishes.length <= 1) {
+      setBanner({ type: 'error', text: 'Cần giữ lại ít nhất 1 câu chúc cho game.' });
+      return;
+    }
+    setGameWishes((prev) => prev.filter((_, idx) => idx !== index));
+  }
+
+  async function saveGameWishes(event: FormEvent) {
+    event.preventDefault();
+    const cleaned = gameWishes.map((item) => item.trim()).filter(Boolean);
+    if (cleaned.length === 0) {
+      setBanner({ type: 'error', text: 'Danh sách phải có ít nhất 1 câu chúc hợp lệ.' });
+      return;
+    }
+    setSavingGameWishes(true);
+    setBanner(null);
+    try {
+      const response = await fetch('/api/admin/wishes', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'save-game-wishes', gameWishes: cleaned }),
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        setBanner({ type: 'error', text: data.message || 'Không lưu được danh sách câu chúc game.' });
+        return;
+      }
+      if (Array.isArray(data.gameWishes)) {
+        setGameWishes(data.gameWishes);
+      }
+      setBanner({ type: 'success', text: 'Đã lưu danh sách câu chúc cho game.' });
+    } catch {
+      setBanner({ type: 'error', text: 'Lỗi kết nối khi lưu danh sách câu chúc game.' });
+    } finally {
+      setSavingGameWishes(false);
     }
   }
 
@@ -559,6 +677,7 @@ export default function Admin() {
   const pageMeta: Record<NavSection, { eyebrow: string; title: string }> = {
     overview: { eyebrow: 'Admin / Tổng quan', title: 'Tổng quan kiểm duyệt' },
     wishes: { eyebrow: 'Admin / Sổ lưu bút', title: 'Quản lý lời chúc' },
+    game: { eyebrow: 'Admin / Mini-game', title: 'Danh sách câu chúc Game' },
     settings: { eyebrow: 'Admin / Cấu hình', title: 'Cài đặt kiểm duyệt AI' },
   };
 
@@ -612,6 +731,22 @@ export default function Admin() {
               <span className={`adm-nav__badge adm-tabular${stats.pending > 0 ? ' adm-nav__badge--warn' : ''}`}>
                 {stats.pending > 0 ? `${stats.pending} chờ` : stats.total}
               </span>
+            </button>
+
+            <button
+              type="button"
+              className="adm-nav__item"
+              aria-current={activeNav === 'game' ? 'page' : undefined}
+              onClick={() => {
+                setActiveNav('game');
+                setSidebarOpen(false);
+              }}
+            >
+              <span className="adm-nav__left">
+                <IconGamepad />
+                Câu chúc Game
+              </span>
+              <span className="adm-nav__badge adm-tabular">{gameWishes.length}</span>
             </button>
 
             <button
@@ -923,6 +1058,144 @@ export default function Admin() {
                   </div>
                 )}
               </>
+            )}
+
+            {/* ---------- GAME WISHES SECTION ---------- */}
+            {activeNav === 'game' && (
+              <div className="adm-settings-grid">
+                <form className="adm-panel" onSubmit={saveGameWishes}>
+                  <div className="adm-panel__header">
+                    <div>
+                      <h2>Câu chúc hiển thị trong Game</h2>
+                      <p className="adm-panel__sub">
+                        Các câu chúc này sẽ bay lên khi khách mời hứng được thiệp cưới ở mục Mini-game
+                      </p>
+                    </div>
+                    <span className="adm-badge adm-tabular">
+                      {gameWishes.length}/{GAME_WISH_MAX_COUNT} câu
+                    </span>
+                  </div>
+
+                  <div className="adm-panel__body">
+                    <div className="adm-game-add">
+                      <input
+                        type="text"
+                        className="adm-input"
+                        value={newGameWish}
+                        maxLength={GAME_WISH_MAX_LENGTH}
+                        placeholder="Nhập câu chúc mới (tối đa 200 ký tự)..."
+                        aria-label="Nhập câu chúc mới cho game"
+                        onChange={(event) => setNewGameWish(event.target.value)}
+                        onKeyDown={(event) => {
+                          if (event.key === 'Enter') {
+                            event.preventDefault();
+                            addGameWish();
+                          }
+                        }}
+                      />
+                      <button
+                        type="button"
+                        className="adm-btn adm-btn--secondary"
+                        onClick={addGameWish}
+                        disabled={!newGameWish.trim() || gameWishes.length >= GAME_WISH_MAX_COUNT}
+                      >
+                        <IconPlus />
+                        Thêm câu chúc
+                      </button>
+                    </div>
+
+                    <div className="adm-game-list" aria-label="Danh sách câu chúc game">
+                      {gameWishes.map((wish, index) => (
+                        <div className="adm-game-row" key={index}>
+                          <span className="adm-game-index adm-tabular">#{index + 1}</span>
+                          <input
+                            type="text"
+                            className="adm-input"
+                            value={wish}
+                            maxLength={GAME_WISH_MAX_LENGTH}
+                            aria-label={`Câu chúc số ${index + 1}`}
+                            onChange={(event) => updateGameWish(index, event.target.value)}
+                            required
+                          />
+                          <div className="adm-game-row__actions">
+                            <button
+                              type="button"
+                              className="adm-icon-btn"
+                              disabled={index === 0}
+                              onClick={() => moveGameWish(index, -1)}
+                              aria-label={`Di chuyển câu chúc ${index + 1} lên`}
+                              title="Di chuyển lên"
+                            >
+                              <IconArrowUp />
+                            </button>
+                            <button
+                              type="button"
+                              className="adm-icon-btn"
+                              disabled={index === gameWishes.length - 1}
+                              onClick={() => moveGameWish(index, 1)}
+                              aria-label={`Di chuyển câu chúc ${index + 1} xuống`}
+                              title="Di chuyển xuống"
+                            >
+                              <IconArrowDown />
+                            </button>
+                            <button
+                              type="button"
+                              className="adm-icon-btn adm-icon-btn--danger"
+                              disabled={gameWishes.length <= 1}
+                              onClick={() => removeGameWish(index)}
+                              aria-label={`Xoá câu chúc ${index + 1}`}
+                              title="Xoá câu chúc"
+                            >
+                              <IconTrash />
+                            </button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+
+                    <div className="adm-game-footer">
+                      <button
+                        type="button"
+                        className="adm-btn adm-btn--ghost"
+                        onClick={() => {
+                          setGameWishes(DEFAULT_GAME_WISHES);
+                          setBanner(null);
+                        }}
+                      >
+                        Khôi phục mặc định
+                      </button>
+                      <button
+                        type="submit"
+                        className="adm-btn adm-btn--primary"
+                        disabled={savingGameWishes}
+                      >
+                        {savingGameWishes ? 'Đang lưu...' : 'Lưu danh sách câu chúc'}
+                      </button>
+                    </div>
+                  </div>
+                </form>
+
+                <aside className="adm-panel">
+                  <div className="adm-panel__header">
+                    <div>
+                      <h2>Lưu ý hiển thị</h2>
+                    </div>
+                  </div>
+                  <div className="adm-panel__body adm-tips">
+                    <ul>
+                      <li>
+                        Mỗi màn chơi có 5 tấm thiệp rơi xuống, hệ thống sẽ lấy lần lượt theo thứ tự từ danh sách này.
+                      </li>
+                      <li>
+                        Nên giữ mỗi câu chúc ngắn gọn (dưới {GAME_WISH_MAX_LENGTH} ký tự) để chữ hiển thị sắc nét trên tấm banner bay lên trong canvas game.
+                      </li>
+                      <li>
+                        Bấm <strong>Lưu danh sách câu chúc</strong> để áp dụng ngay lên trang thiệp cưới.
+                      </li>
+                    </ul>
+                  </div>
+                </aside>
+              </div>
             )}
 
             {/* ---------- AI SETTINGS SECTION ---------- */}

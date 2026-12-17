@@ -1,14 +1,33 @@
 import { useEffect, useRef, useState } from 'react';
 
-const wishes = ['Trăm năm hạnh phúc!', 'Mãi yêu thương và đồng hành cùng nhau!', 'Chúc Trần Đăng Khoa và Bùi Thị Thuý Duy luôn ngọt ngào!', 'Một đời bình an, vạn dặm có nhau!', 'Sớm đầy nhà tiếng cười trẻ thơ!'];
+const defaultWishes = ['Trăm năm hạnh phúc!', 'Mãi yêu thương và đồng hành cùng nhau!', 'Chúc Trần Đăng Khoa và Bùi Thị Thuý Duy luôn ngọt ngào!', 'Một đời bình an, vạn dặm có nhau!', 'Sớm đầy nhà tiếng cười trẻ thơ!'];
 
 export default function WeddingGame() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const [wishes, setWishes] = useState<string[]>(defaultWishes);
+  const wishesRef = useRef<string[]>(defaultWishes);
   const [started, setStarted] = useState(false);
   const [loading, setLoading] = useState(false);
   const [missed, setMissed] = useState(false);
   const [finished, setFinished] = useState(false);
   const [lastWish, setLastWish] = useState('');
+
+  useEffect(() => {
+    wishesRef.current = wishes;
+  }, [wishes]);
+
+  useEffect(() => {
+    let active = true;
+    fetch('/api/game-wishes')
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (active && data && Array.isArray(data.wishes) && data.wishes.length > 0) {
+          setWishes(data.wishes);
+        }
+      })
+      .catch(() => {});
+    return () => { active = false; };
+  }, []);
 
   useEffect(() => {
     if (!started || !canvasRef.current) return;
@@ -42,7 +61,7 @@ export default function WeddingGame() {
       const resize = () => renderer.setSize(canvas.clientWidth, canvas.clientHeight, false); canvas.addEventListener('pointermove', move); window.addEventListener('resize', resize);
       let previous = performance.now(); const gameStartedAt = previous;
       const tick = (now: number) => { if (disposed || ended) return; const delta = Math.min((now - previous) / 1000, 0.04); previous = now; const elapsed = (now - gameStartedAt) / 1000;
-        cards.forEach((card) => { if (!card.visible && !card.userData.resolved && elapsed >= card.userData.startAt) card.visible = true; if (!card.visible) return; card.position.y -= card.userData.speed * delta; card.rotation.z = Math.sin(now / 500 + card.userData.index) * 0.08; if (card.position.distanceTo(player.position) < 1.35) { card.visible = false; card.userData.resolved = true; const wish = wishes[card.userData.index % wishes.length]; setLastWish(wish); const wishSprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: makeWishTexture(wish), transparent: true, depthTest: false })); wishSprite.scale.set(7.2, 1.5, 1); wishSprite.position.set(player.position.x, player.position.y + 1.65, 2); wishSprite.userData.life = 0; scene.add(wishSprite); floatingWishes.push(wishSprite); } else if (card.position.y < -3.9) { card.visible = false; card.userData.resolved = true; } });
+        cards.forEach((card) => { if (!card.visible && !card.userData.resolved && elapsed >= card.userData.startAt) card.visible = true; if (!card.visible) return; card.position.y -= card.userData.speed * delta; card.rotation.z = Math.sin(now / 500 + card.userData.index) * 0.08; if (card.position.distanceTo(player.position) < 1.35) { card.visible = false; card.userData.resolved = true; const activeWishes = wishesRef.current.length > 0 ? wishesRef.current : defaultWishes; const wish = activeWishes[card.userData.index % activeWishes.length]; setLastWish(wish); const wishSprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: makeWishTexture(wish), transparent: true, depthTest: false })); wishSprite.scale.set(7.2, 1.5, 1); wishSprite.position.set(player.position.x, player.position.y + 1.65, 2); wishSprite.userData.life = 0; scene.add(wishSprite); floatingWishes.push(wishSprite); } else if (card.position.y < -3.9) { card.visible = false; card.userData.resolved = true; } });
         if (cards.every((card) => card.userData.resolved)) { ended = true; setFinished(true); setMissed(true); }
         floatingWishes.forEach((wishSprite, index) => { wishSprite.userData.life += delta; wishSprite.position.y += delta * 0.85; wishSprite.material.opacity = Math.max(0, 1 - wishSprite.userData.life / 1.6); if (wishSprite.userData.life > 1.6) { scene.remove(wishSprite); wishSprite.material.map?.dispose(); wishSprite.material.dispose(); floatingWishes.splice(index, 1); } }); renderer.render(scene, camera); frame = requestAnimationFrame(tick); };
       frame = requestAnimationFrame(tick);
