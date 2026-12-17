@@ -87,6 +87,8 @@ export default function Guestbook() {
   const [modalOpen, setModalOpen] = useState(false);
   const [moderationStatus, setModerationStatus] = useState<'idle' | 'checking' | 'clear' | 'needs-edit'>('idle');
   const [moderationIssue, setModerationIssue] = useState<'name' | 'message' | 'both' | 'other'>('other');
+  const [nameCheck, setNameCheck] = useState<'idle' | 'checking' | 'clear' | 'rejected'>('idle');
+  const [nameCheckMessage, setNameCheckMessage] = useState('');
   const handleToken = useRef((value: string) => setToken(value)).current;
 
   useEffect(() => {
@@ -116,6 +118,20 @@ export default function Guestbook() {
     }, 450);
     return () => window.clearTimeout(timer);
   }, [message, modalOpen]);
+
+  useEffect(() => {
+    const value = name.trim();
+    if (!modalOpen || value.length < 2) { setNameCheck('idle'); setNameCheckMessage(''); return; }
+    setNameCheck('checking');
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => {
+      fetch('/api/moderate-name', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: value }), signal: controller.signal })
+        .then((response) => response.json() as Promise<{ ok?: boolean; message?: string }>)
+        .then((data) => { setNameCheck(data.ok ? 'clear' : 'rejected'); setNameCheckMessage(data.message || ''); })
+        .catch(() => { if (!controller.signal.aborted) { setNameCheck('clear'); setNameCheckMessage('Tên sẽ được kiểm tra lần cuối khi gửi.'); } });
+    }, 500);
+    return () => { window.clearTimeout(timer); controller.abort(); };
+  }, [name, modalOpen]);
 
   useEffect(() => {
     const timer = window.setInterval(() => setClosed(new Date() >= submissionDeadline), 30_000);
@@ -216,12 +232,13 @@ export default function Guestbook() {
               <form onSubmit={sendWish}>
           <label htmlFor="wish-name">Tên của bạn</label>
           <input id="wish-name" name="name" autoComplete="name" maxLength={50} required value={name} onChange={(event) => setName(event.target.value)} placeholder="Bạn tên gì?" />
+          {nameCheck !== 'idle' && <p className={`guestbook__live-status guestbook__live-status--${nameCheck === 'rejected' ? 'needs-edit' : nameCheck === 'clear' ? 'clear' : 'checking'}`} role="status">{nameCheck === 'checking' ? 'AI Kiểm Duyệt đang kiểm tra tên…' : nameCheck === 'clear' ? `AI Kiểm Duyệt tên: ${nameCheckMessage || 'phù hợp.'}` : `AI Kiểm Duyệt tên: ${nameCheckMessage || 'không phù hợp.'}`}</p>}
           <label htmlFor="wish-message">Lời chúc</label>
           <textarea id="wish-message" name="message" rows={5} maxLength={500} required value={message} onChange={(event) => setMessage(event.target.value)} placeholder="Viết vài dòng gửi Đăng Khoa và Thuý Duy..." />
           <span className="guestbook__limit">{message.length}/500</span>
           {closed ? <p className="guestbook__notice">Sổ lời chúc đã đóng sau ngày 31/12/2026.</p> : alreadySubmitted && !editing ? <p className="guestbook__notice">Bạn đã gửi lời chúc rồi. Cảm ơn bạn!</p> : siteKey ? <Turnstile onToken={handleToken} resetCount={resetCount} /> : <p className="guestbook__notice">Sổ lời chúc đang được chuẩn bị.</p>}
           {alreadySubmitted && !editing && myWish?.canEdit && <button type="button" className="guestbook__edit" onClick={startEditing}>Sửa lời chúc</button>}
-          {(!alreadySubmitted || editing) && <button type="submit" disabled={closed || !siteKey || !token || sending || moderationStatus === 'needs-edit'}>{sending ? 'Đang kiểm duyệt…' : editing ? 'Lưu lời chúc đã sửa' : 'Gửi lời chúc'}</button>}
+          {(!alreadySubmitted || editing) && <button type="submit" disabled={closed || !siteKey || !token || sending || moderationStatus === 'needs-edit' || nameCheck === 'checking' || nameCheck === 'rejected'}>{sending ? 'Đang kiểm duyệt…' : editing ? 'Lưu lời chúc đã sửa' : 'Gửi lời chúc'}</button>}
           {moderationStatus !== 'idle' && <p className={`guestbook__live-status guestbook__live-status--${moderationStatus}`} role="status">{moderationStatus === 'checking' ? 'AI Kiểm Duyệt đang phân tích tên và lời chúc…' : moderationStatus === 'clear' ? 'AI Kiểm Duyệt: tên và lời chúc phù hợp để gửi.' : moderationIssue === 'both' ? 'AI Kiểm Duyệt: tên và lời chúc đều có ngôn từ tục tĩu hoặc không phù hợp.' : moderationIssue === 'name' ? 'AI Kiểm Duyệt: tên người gửi có ngôn từ tục tĩu hoặc không phù hợp.' : moderationIssue === 'message' ? 'AI Kiểm Duyệt: lời chúc có ngôn từ tục tĩu hoặc không phù hợp.' : 'AI Kiểm Duyệt: hãy bỏ liên kết, quảng cáo hoặc nội dung ngoài lề khỏi tên và lời chúc.'}</p>}
           <p className="guestbook__moderation">AI Kiểm Duyệt sẽ kiểm tra lần cuối trước khi lời chúc hiển thị.</p>
           {feedback && <p className="guestbook__feedback" role="status">{feedback}</p>}
