@@ -363,7 +363,7 @@ img, video { display: block; max-width: 100%; }
   --admin-ink: #172524;
 }
 
-.admin-page { min-height: 100vh; padding: 48px max(24px, 6vw); background: #f5f0e8; color: var(--admin-ink); }
+.admin-page { min-height: 100vh; display: flex; flex-direction: column; padding: 48px max(24px, 6vw); background: #f5f0e8; color: var(--admin-ink); }
 .admin-login { max-width: 420px; margin: 12vh auto; display: grid; gap: 14px; padding: 32px; background: #fffaf2; border: 1px solid #d9cdbd; }
 .admin-login h1, .admin-header h1 { margin: 0 0 16px; font-family: 'Cormorant Garamond', serif; font-size: 42px; }
 .admin-login input { padding: 12px; border: 1px solid #b9aa98; background: white; }
@@ -376,7 +376,8 @@ img, video { display: block; max-width: 100%; }
 .admin-card p { margin: 16px 0 10px; line-height: 1.6; }
 .admin-actions { display: flex; gap: 10px; margin-top: 16px; }
 .admin-actions button:last-child { background: #8f3f3f; }
-.admin-settings { display: grid; gap: 10px; max-width: 900px; margin: 0 0 32px; padding: 20px; background: #fffaf2; border: 1px solid #d9cdbd; }
+.admin-settings { order: 3; display: grid; gap: 10px; max-width: 900px; margin: 32px 0 0; padding: 20px; background: #fffaf2; border: 1px solid #d9cdbd; }
+.admin-list { order: 2; }
 .admin-settings h2 { margin: 0 0 6px; font-size: 22px; }
 .admin-settings label { font-weight: 700; font-size: 14px; }
 .admin-settings textarea { width: 100%; box-sizing: border-box; padding: 12px; border: 1px solid #b9aa98; background: white; resize: vertical; font: inherit; line-height: 1.5; }
