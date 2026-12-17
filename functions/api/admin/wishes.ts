@@ -25,7 +25,7 @@ async function isAdmin(request: Request, env: Env) {
 export async function onRequestGet({ request, env }: Context) {
   if (!env.DB) return response({ message: 'Admin chưa được cấu hình.' }, 503);
   if (!await isAdmin(request, env)) return response({ message: 'Chưa đăng nhập.' }, 401);
-  const { results } = await env.DB.prepare("SELECT id, name, message, status, ai_status AS aiStatus, ai_reason AS aiReason, created_at AS createdAt, moderated_at AS moderatedAt FROM wishes ORDER BY created_at DESC LIMIT 100").all<Row>();
+  const { results } = await env.DB.prepare("SELECT id, name, message, status, CASE WHEN ai_status = 'rejected' AND ai_reason LIKE '%phù hợp%' THEN 'approved' ELSE ai_status END AS aiStatus, ai_reason AS aiReason, created_at AS createdAt, moderated_at AS moderatedAt FROM wishes ORDER BY created_at DESC LIMIT 100").all<Row>();
   const settingsRows = await env.DB.prepare("SELECT key, value FROM moderation_settings WHERE key IN ('name_prompt', 'message_prompt')").all<{ key: string; value: string }>();
   const settings = Object.fromEntries(settingsRows.results.map((row) => [row.key, row.value]));
   return response({ wishes: results, settings: { namePrompt: settings.name_prompt || '', messagePrompt: settings.message_prompt || '' } });
@@ -47,7 +47,9 @@ export async function onRequestPost({ request, env }: Context) {
     return response({ ok: true });
   }
   if (!body?.id || !body.status || !['approved', 'rejected'].includes(body.status)) return response({ message: 'Dữ liệu không hợp lệ.' }, 400);
-  await env.DB.prepare("UPDATE wishes SET status = ?, ai_status = ?, moderated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE id = ?").bind(body.status, body.status, body.id).run();
+  // Manual moderation is separate from the original AI decision. Never
+  // overwrite ai_status when an admin changes the public visibility status.
+  await env.DB.prepare("UPDATE wishes SET status = ?, moderated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE id = ?").bind(body.status, body.id).run();
   return response({ ok: true });
 }
 
