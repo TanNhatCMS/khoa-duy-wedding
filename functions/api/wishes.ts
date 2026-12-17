@@ -22,6 +22,7 @@ const submissionDeadline = Date.parse('2027-01-01T00:00:00+07:00');
 const editWindowMs = 10 * 60 * 1000;
 const defaultNamePrompt = 'Tên người gửi phải là tên hoặc biệt danh bình thường; từ chối quảng cáo, đường link, mã spam, chuỗi vô nghĩa hoặc nội dung nhạy cảm.';
 const defaultMessagePrompt = 'Chỉ chấp nhận lời chúc, lời nhắn hoặc lời động viên liên quan đến đám cưới Trần Đăng Khoa và Bùi Thị Thuý Duy; từ chối quảng cáo, bán hàng, link, lừa đảo, ngoài lề, vô nghĩa và nội dung nhạy cảm.';
+const blockedLanguage = /\b(đụ|địt|đéo|cặc|lồn|loz|đĩ|điếm|fuck|shit|bitch|cunt|asshole)\b/i;
 
 async function moderationSettings(env: Env) {
   try {
@@ -124,6 +125,7 @@ export async function onRequestPost({ request, env }: Context) {
   if (!name || name.length > 50 || !message || message.length > 500 || !token || token.length > 2048) {
     return json({ message: 'Vui lòng nhập tên và lời chúc hợp lệ.' }, 400);
   }
+  if (blockedLanguage.test(`${name} ${message}`)) return json({ message: 'Tên hoặc lời chúc có ngôn từ không phù hợp.' }, 400);
 
   let previous: { id: string; createdAt: string } | null = null;
   try {

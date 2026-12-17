@@ -21,6 +21,7 @@ const mockWishes: Wish[] = Array.from({ length: 12 }, (_, index) => ({
   createdAt: new Date(Date.now() - index * 86400000).toISOString(),
 }));
 const mockMode = new URLSearchParams(window.location.search).has('mock-wishes');
+const blockedLanguage = /\b(đụ|địt|đéo|cặc|lồn|loz|đĩ|điếm|fuck|shit|bitch|cunt|asshole)\b/i;
 
 function Turnstile({ onToken, resetCount }: { onToken: (token: string) => void; resetCount: number }) {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -106,7 +107,7 @@ export default function Guestbook() {
     if (!modalOpen || (!identity && !trimmed)) { setModerationStatus('idle'); return; }
     setModerationStatus('checking');
     const timer = window.setTimeout(() => {
-      const needsEdit = /https?:\/\/|www\.|telegram|zalo|casino|bán hàng|quảng cáo|free money|contact me/i.test(`${identity} ${trimmed}`);
+      const needsEdit = blockedLanguage.test(`${identity} ${trimmed}`) || /https?:\/\/|www\.|telegram|zalo|casino|bán hàng|quảng cáo|free money|contact me/i.test(`${identity} ${trimmed}`);
       setModerationStatus(needsEdit ? 'needs-edit' : 'clear');
     }, 450);
     return () => window.clearTimeout(timer);
@@ -216,7 +217,7 @@ export default function Guestbook() {
           <span className="guestbook__limit">{message.length}/500</span>
           {closed ? <p className="guestbook__notice">Sổ lời chúc đã đóng sau ngày 31/12/2026.</p> : alreadySubmitted && !editing ? <p className="guestbook__notice">Bạn đã gửi lời chúc rồi. Cảm ơn bạn!</p> : siteKey ? <Turnstile onToken={handleToken} resetCount={resetCount} /> : <p className="guestbook__notice">Sổ lời chúc đang được chuẩn bị.</p>}
           {alreadySubmitted && !editing && myWish?.canEdit && <button type="button" className="guestbook__edit" onClick={startEditing}>Sửa lời chúc</button>}
-          {(!alreadySubmitted || editing) && <button type="submit" disabled={closed || !siteKey || !token || sending}>{sending ? 'Đang kiểm duyệt…' : editing ? 'Lưu lời chúc đã sửa' : 'Gửi lời chúc'}</button>}
+          {(!alreadySubmitted || editing) && <button type="submit" disabled={closed || !siteKey || !token || sending || moderationStatus === 'needs-edit'}>{sending ? 'Đang kiểm duyệt…' : editing ? 'Lưu lời chúc đã sửa' : 'Gửi lời chúc'}</button>}
           {moderationStatus !== 'idle' && <p className={`guestbook__live-status guestbook__live-status--${moderationStatus}`} role="status">{moderationStatus === 'checking' ? 'AI Kiểm Duyệt đang phân tích tên và lời chúc…' : moderationStatus === 'clear' ? 'AI Kiểm Duyệt: tên và lời chúc phù hợp để gửi.' : 'AI Kiểm Duyệt: hãy bỏ liên kết, quảng cáo hoặc nội dung ngoài lề khỏi tên và lời chúc.'}</p>}
           <p className="guestbook__moderation">AI Kiểm Duyệt sẽ kiểm tra lần cuối trước khi lời chúc hiển thị.</p>
           {feedback && <p className="guestbook__feedback" role="status">{feedback}</p>}
