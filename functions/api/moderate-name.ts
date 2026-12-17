@@ -22,7 +22,7 @@ export async function onRequestPost({ request, env }: Context) {
   } catch {
     if (env.OPENAI_API_KEY) {
       try {
-        const response = await fetch('https://api.openai.com/v1/chat/completions', { method: 'POST', headers: { Authorization: `Bearer ${env.OPENAI_API_KEY}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ model: env.OPENAI_MODEL || 'gpt-5.4-mini', temperature: 0, max_tokens: 48, response_format: { type: 'json_object' }, messages: [{ role: 'system', content: `Đánh giá tên người gửi. ${prompt}. Trả JSON {"ok":boolean,"reason":string}.` }, { role: 'user', content: name }] }) });
+        const response = await fetch('https://api.openai.com/v1/chat/completions', { method: 'POST', headers: { Authorization: `Bearer ${env.OPENAI_API_KEY}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ model: env.OPENAI_MODEL || 'gpt-4o-mini', temperature: 0, max_tokens: 48, response_format: { type: 'json_object' }, messages: [{ role: 'system', content: `Đánh giá tên người gửi. ${prompt}. Trả JSON {"ok":boolean,"reason":string}.` }, { role: 'user', content: name }] }) });
         const data = await response.json() as { choices?: Array<{ message?: { content?: string } }> };
         const decision = parse(data.choices?.[0]?.message?.content || '');
         return json({ ok: decision.ok, message: decision.ok ? 'Tên phù hợp.' : (decision.reason || 'Tên không phù hợp.') });
