@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 
 type Wish = { id: string; name: string; message: string; createdAt: string };
 type MyWish = { name: string; message: string; status?: string; canEdit: boolean; editUntil: number };
@@ -91,18 +91,29 @@ export default function Guestbook() {
   const [nameCheckMessage, setNameCheckMessage] = useState('');
   const handleToken = useRef((value: string) => setToken(value)).current;
 
+  const loadWishes = useCallback(async (signal?: AbortSignal) => {
+    setLoading(true);
+    setLoadError(false);
+    try {
+      const response = await fetch('/api/wishes', { signal, cache: 'no-store' });
+      if (!response.ok) throw new Error('Không tải được lời chúc');
+      const data = await response.json() as { wishes: Wish[]; alreadySubmitted?: boolean; myWish?: MyWish | null; closed?: boolean };
+      setWishes(mockMode ? [...mockWishes, ...data.wishes] : data.wishes);
+      setAlreadySubmitted(Boolean(data.alreadySubmitted));
+      setMyWish(data.myWish || null);
+      setClosed(Boolean(data.closed));
+    } catch (error: unknown) {
+      if (!(error instanceof DOMException && error.name === 'AbortError')) setLoadError(true);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
   useEffect(() => {
     const controller = new AbortController();
-    fetch('/api/wishes', { signal: controller.signal })
-      .then(async (response) => {
-        if (!response.ok) throw new Error('Không tải được lời chúc');
-        return response.json() as Promise<{ wishes: Wish[]; alreadySubmitted?: boolean; myWish?: MyWish | null; closed?: boolean }>;
-      })
-      .then((data) => { setWishes(mockMode ? [...mockWishes, ...data.wishes] : data.wishes); setAlreadySubmitted(Boolean(data.alreadySubmitted)); setMyWish(data.myWish || null); setClosed(Boolean(data.closed)); })
-      .catch((error: unknown) => { if (!(error instanceof DOMException && error.name === 'AbortError')) setLoadError(true); })
-      .finally(() => setLoading(false));
+    void loadWishes(controller.signal);
     return () => controller.abort();
-  }, []);
+  }, [loadWishes]);
 
   useEffect(() => {
     const trimmed = message.trim();
@@ -153,8 +164,9 @@ export default function Guestbook() {
       });
       const data = await response.json() as { message?: string; editUntil?: number };
       if (!response.ok) throw new Error(data.message || 'Chưa gửi được lời chúc. Vui lòng thử lại.');
-      setAlreadySubmitted(true);
-      setMyWish({ name: name.trim(), message: message.trim(), canEdit: Boolean(data.editUntil && Date.now() < data.editUntil), editUntil: data.editUntil || Date.now() });
+      // The moderation result is now persisted. Re-read D1 so approved wishes
+      // appear immediately and the visitor status matches the server.
+      await loadWishes();
       setEditing(false);
       setName('');
       setMessage('');
