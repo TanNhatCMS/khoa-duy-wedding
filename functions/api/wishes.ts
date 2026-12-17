@@ -16,7 +16,7 @@ type Env = {
   OPENAI_MODEL?: string;
 };
 type Context = { request: Request; env: Env };
-const aiModel = '@cf/meta/llama-3.1-8b-instruct-fp8';
+const aiModel = '@cf/meta/llama-3.1-8b-instruct-fast';
 const guardModel = '@cf/meta/llama-guard-3-8b';
 const submissionDeadline = Date.parse('2027-01-01T00:00:00+07:00');
 const editWindowMs = 10 * 60 * 1000;
@@ -99,7 +99,7 @@ export async function onRequestGet({ request, env }: Context) {
 }
 
 export async function onRequestPost({ request, env }: Context) {
-  if (!env.DB || !env.AI || !env.TURNSTILE_SECRET_KEY) return json({ message: 'Sổ lời chúc chưa được cấu hình.' }, 503);
+  if (!env.DB || !env.TURNSTILE_SECRET_KEY) return json({ message: 'Sổ lời chúc chưa được cấu hình.' }, 503);
   if (Date.now() >= submissionDeadline) return json({ message: 'Sổ lời chúc đã đóng.' }, 410);
   if (env.CF_PAGES_BRANCH !== 'local' && env.TURNSTILE_SECRET_KEY === '1x0000000000000000000000000000000AA') {
     return json({ message: 'Sổ lời chúc chưa được cấu hình.' }, 503);
@@ -148,7 +148,7 @@ export async function onRequestPost({ request, env }: Context) {
     return json({ message: 'Chưa xác minh được lời chúc. Vui lòng thử lại.' }, 502);
   }
 
-  let aiStatus: 'approved' | 'rejected';
+  let aiStatus: 'approved' | 'rejected' | 'pending';
   let aiReason = '';
   const settings = await moderationSettings(env);
   let verdict: Decision;
@@ -165,10 +165,16 @@ export async function onRequestPost({ request, env }: Context) {
     }
   } catch {
     try { verdict = await openAiDecision(env, name, message, settings); }
-    catch { return json({ message: 'AI đang bận hoặc đã hết hạn mức. Vui lòng thử lại sau.' }, 503); }
+    catch {
+      aiStatus = 'pending';
+      aiReason = 'AI tạm thời không phản hồi; chờ admin kiểm duyệt thủ công.';
+      verdict = { name_ok: true, message_ok: true, relevant: true, spam: false, sensitive: false, reason: aiReason };
+    }
   }
-  aiStatus = !verdict.name_ok || !verdict.message_ok || !verdict.relevant || verdict.spam || verdict.sensitive ? 'rejected' : 'approved';
-  aiReason = typeof verdict.reason === 'string' ? verdict.reason.slice(0, 240) : '';
+  if (aiStatus !== 'pending') {
+    aiStatus = !verdict.name_ok || !verdict.message_ok || !verdict.relevant || verdict.spam || verdict.sensitive ? 'rejected' : 'approved';
+    aiReason = typeof verdict.reason === 'string' ? verdict.reason.slice(0, 240) : '';
+  }
 
   try {
     if (previous) {
@@ -181,7 +187,7 @@ export async function onRequestPost({ request, env }: Context) {
       ).bind(crypto.randomUUID(), visitorId, name, message, aiStatus, aiStatus, aiReason).run();
     }
     const editUntil = Date.parse(previous?.createdAt || new Date().toISOString()) + editWindowMs;
-    return new Response(JSON.stringify({ message: aiStatus === 'approved' ? (previous ? 'Lời chúc đã được cập nhật và kiểm duyệt lại.' : 'Lời chúc đã được ghi nhận. Cảm ơn bạn!') : 'Lời chúc đã được tiếp nhận.', editUntil }), {
+    return new Response(JSON.stringify({ message: aiStatus === 'approved' ? (previous ? 'Lời chúc đã được cập nhật và kiểm duyệt lại.' : 'Lời chúc đã được ghi nhận. Cảm ơn bạn!') : aiStatus === 'pending' ? 'Lời chúc đã được lưu và đang chờ admin kiểm duyệt.' : 'Lời chúc đã được tiếp nhận.', editUntil }), {
       status: previous ? 200 : 201,
       headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' },
     });
