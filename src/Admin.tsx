@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import './admin.css';
 
 type Wish = {
@@ -275,6 +275,7 @@ export default function Admin() {
   const [wishToDelete, setWishToDelete] = useState<Wish | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [savingSettings, setSavingSettings] = useState(false);
+  const autoRetryingAi = useRef(new Set<string>());
   const [promptUnlocked, setPromptUnlocked] = useState(false);
   const [promptPasskey, setPromptPasskey] = useState('');
   const [promptError, setPromptError] = useState('');
@@ -310,6 +311,17 @@ export default function Admin() {
   useEffect(() => {
     void load();
   }, [load]);
+
+  useEffect(() => {
+    const pending = wishes.filter((wish) => wish.aiStatus === 'pending' && !autoRetryingAi.current.has(wish.id));
+    if (pending.length === 0) return;
+    pending.forEach((wish) => autoRetryingAi.current.add(wish.id));
+    void Promise.all(pending.map((wish) => fetch('/api/admin/wishes', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'retry-ai', id: wish.id }),
+    }))).then(() => load());
+  }, [wishes, load]);
 
   useEffect(() => {
     if (!wishToDelete) return;

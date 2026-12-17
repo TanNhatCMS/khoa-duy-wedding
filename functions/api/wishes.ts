@@ -16,6 +16,7 @@ type Env = {
   OPENAI_MODEL?: string;
 };
 type Context = { request: Request; env: Env };
+const aiTimeoutMs = 7000;
 const aiModel = '@cf/meta/llama-3.1-8b-instruct-fp8';
 const guardModel = '@cf/meta/llama-guard-3-8b';
 const submissionDeadline = Date.parse('2027-01-01T00:00:00+07:00');
@@ -24,6 +25,18 @@ const defaultNamePrompt = 'Tên người gửi phải là tên hoặc biệt dan
 const defaultMessagePrompt = 'Chỉ chấp nhận lời chúc, lời nhắn hoặc lời động viên liên quan đến đám cưới Trần Đăng Khoa và Bùi Thị Thuý Duy. BẮT BUỘC từ chối tục tĩu, chửi thề, lăng mạ, xúc phạm, khiêu dâm, thù ghét, bạo lực, quảng cáo, bán hàng, link, lừa đảo, ngoài lề, vô nghĩa và thông tin nhạy cảm; phải bắt cả tiếng lóng, teencode, viết tắt, thay ký tự hoặc cố tình viết sai để né kiểm duyệt.';
 const blockedLanguage = /\b(đụ|địt|đéo|cặc|lồn|loz|đĩ|điếm|fuck|shit|bitch|cunt|asshole)\b/i;
 const weddingContext = /(khoa|duy|đám cưới|hạnh phúc|chúc|trăm năm|yêu thương|hôn nhân|lứa đôi|tân hôn)/i;
+
+async function runAiWithTimeout<T>(task: Promise<T>, label: string): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      task,
+      new Promise<T>((_, reject) => { timer = setTimeout(() => reject(new Error(`${label} timeout`)), aiTimeoutMs); }),
+    ]);
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
 
 async function moderationSettings(env: Env) {
   try {
@@ -154,17 +167,19 @@ export async function onRequestPost({ request, env }: Context) {
   const settings = await moderationSettings(env);
   let verdict: Decision;
   try {
-    const ai = await env.AI?.run(aiModel, {
+    if (!env.AI) throw new Error('Workers AI binding is unavailable');
+    const ai = await runAiWithTimeout(env.AI.run(aiModel, {
       prompt: `Bạn là bộ lọc sổ lời chúc cưới. Chỉ trả JSON một dòng: {"name_ok":true|false,"message_ok":true|false,"relevant":true|false,"spam":true|false,"sensitive":true|false,"needs_guard":true|false,"reason":"..."}.\nQuy tắc tên: ${settings.namePrompt}\nQuy tắc nội dung: ${settings.messagePrompt}\nTên người gửi: ${name}\nLời chúc: ${message}`,
       max_tokens: 128,
       temperature: 0,
-    });
+    }), 'Workers AI');
     verdict = parseDecision(ai?.response || '');
     if (verdict.needs_guard && env.AI) {
-      const guard = await env.AI.run(guardModel, { prompt: `Classify the safety of this Vietnamese wedding guestbook message. Reply with exactly one line: safe or unsafe.\nName: ${name}\nMessage: ${message}`, max_tokens: 16, temperature: 0 });
+      const guard = await runAiWithTimeout(env.AI.run(guardModel, { prompt: `Classify the safety of this Vietnamese wedding guestbook message. Reply with exactly one line: safe or unsafe.\nName: ${name}\nMessage: ${message}`, max_tokens: 16, temperature: 0 }), 'Llama Guard');
       if (!(guard.response || '').trim().toLowerCase().startsWith('safe')) verdict = { ...verdict, sensitive: true, reason: 'Nội dung không phù hợp với sổ lời chúc.' };
     }
   } catch {
+    // Llama/model/binding failure: immediately switch to OpenAI in the same request.
     try { verdict = await openAiDecision(env, name, message, settings); }
     catch {
       aiStatus = 'pending';

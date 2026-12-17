@@ -1,5 +1,5 @@
 type D1Statement = { bind: (...values: unknown[]) => D1Statement; all: <T>() => Promise<{ results: T[] }>; run: () => Promise<unknown> };
-type Env = { DB?: { prepare: (query: string) => D1Statement }; ADMIN_PASSWORD?: string };
+type Env = { DB?: { prepare: (query: string) => D1Statement }; ADMIN_PASSWORD?: string; OPENAI_API_KEY?: string; OPENAI_MODEL?: string };
 type Context = { request: Request; env: Env };
 type Row = { id: string; name: string; message: string; status: string; aiStatus: string; aiReason: string; createdAt: string; moderatedAt: string | null };
 const DEFAULT_GAME_WISHES = [
@@ -56,6 +56,23 @@ async function isAdmin(request: Request, env: Env) {
   return Boolean(env.ADMIN_PASSWORD && getCookie(request) && getCookie(request) === await tokenFor(env.ADMIN_PASSWORD));
 }
 
+async function reviewWithOpenAI(env: Env, wish: { name: string; message: string }, prompts: { namePrompt: string; messagePrompt: string }) {
+  if (!env.OPENAI_API_KEY) throw new Error('OPENAI_API_KEY chưa được cấu hình.');
+  const headers = { Authorization: `Bearer ${env.OPENAI_API_KEY}`, 'Content-Type': 'application/json' };
+  const moderation = await fetch('https://api.openai.com/v1/moderations', { method: 'POST', headers, body: JSON.stringify({ model: 'omni-moderation-latest', input: [{ type: 'text', text: wish.name }, { type: 'text', text: wish.message }] }) });
+  if (!moderation.ok) throw new Error('OpenAI Moderation không phản hồi.');
+  const moderationData = await moderation.json() as { results?: Array<{ flagged?: boolean }> };
+  if (moderationData.results?.some((item) => item.flagged)) return { status: 'rejected', reason: 'OpenAI Moderation phát hiện nội dung không an toàn.' };
+  const completion = await fetch('https://api.openai.com/v1/chat/completions', { method: 'POST', headers, body: JSON.stringify({ model: env.OPENAI_MODEL || 'gpt-4o-mini', temperature: 0, max_tokens: 160, response_format: { type: 'json_object' }, messages: [{ role: 'system', content: `Đánh giá tên và lời chúc cưới. Chỉ trả JSON: {"name_ok":boolean,"message_ok":boolean,"relevant":boolean,"spam":boolean,"sensitive":boolean,"reason":string}. Quy tắc tên: ${prompts.namePrompt}. Quy tắc nội dung: ${prompts.messagePrompt}.` }, { role: 'user', content: JSON.stringify(wish) }] }) });
+  if (!completion.ok) throw new Error('OpenAI đánh giá không phản hồi.');
+  const data = await completion.json() as { choices?: Array<{ message?: { content?: string } }> };
+  const match = (data.choices?.[0]?.message?.content || '').match(/\{[\s\S]*\}/);
+  if (!match) throw new Error('OpenAI trả về dữ liệu không hợp lệ.');
+  const decision = JSON.parse(match[0]) as { name_ok?: boolean; message_ok?: boolean; relevant?: boolean; spam?: boolean; sensitive?: boolean; reason?: string };
+  const approved = decision.name_ok !== false && decision.message_ok !== false && decision.relevant !== false && !decision.spam && !decision.sensitive;
+  return { status: approved ? 'approved' : 'rejected', reason: decision.reason || (approved ? 'OpenAI đánh giá phù hợp.' : 'OpenAI đánh giá không phù hợp.') };
+}
+
 export async function onRequestGet({ request, env }: Context) {
   if (!env.DB) return response({ message: 'Admin chưa được cấu hình.' }, 503);
   if (!await isAdmin(request, env)) return response({ message: 'Chưa đăng nhập.' }, 401);
@@ -78,6 +95,19 @@ export async function onRequestPost({ request, env }: Context) {
   }
   if (!env.DB || !await isAdmin(request, env)) return response({ message: 'Chưa đăng nhập.' }, 401);
   const body = await request.json().catch(() => null) as { id?: string; status?: 'approved' | 'rejected'; action?: string; namePrompt?: string; messagePrompt?: string; gameWishes?: unknown } | null;
+  if (body?.action === 'retry-ai' && body.id) {
+    const wish = await env.DB.prepare('SELECT name, message FROM wishes WHERE id = ?').bind(body.id).first<{ name: string; message: string }>();
+    if (!wish) return response({ message: 'Không tìm thấy lời chúc.' }, 404);
+    const rows = await env.DB.prepare("SELECT key, value FROM moderation_settings WHERE key IN ('name_prompt', 'message_prompt')").all<{ key: string; value: string }>();
+    const values = Object.fromEntries(rows.results.map((row) => [row.key, row.value]));
+    try {
+      const result = await reviewWithOpenAI(env, wish, { namePrompt: values.name_prompt || 'Tên bình thường, không spam hoặc tục tĩu', messagePrompt: values.message_prompt || 'Chỉ nhận lời chúc cưới liên quan đến Đăng Khoa và Thuý Duy' });
+      await env.DB.prepare("UPDATE wishes SET ai_status = ?, ai_reason = ? WHERE id = ?").bind(result.status, result.reason.slice(0, 240), body.id).run();
+      return response({ ok: true, aiStatus: result.status, aiReason: result.reason });
+    } catch (error) {
+      return response({ message: error instanceof Error ? error.message : 'OpenAI không phản hồi.' }, 502);
+    }
+  }
   if (body?.action === 'save-settings') {
     if (!body.namePrompt?.trim() || !body.messagePrompt?.trim() || body.namePrompt.length > 2000 || body.messagePrompt.length > 4000) return response({ message: 'Prompt không hợp lệ.' }, 400);
     await env.DB.prepare("INSERT INTO moderation_settings (key, value, updated_at) VALUES ('name_prompt', ?, strftime('%Y-%m-%dT%H:%M:%fZ', 'now')) ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at").bind(body.namePrompt.trim()).run();
