@@ -398,3 +398,68 @@ img, video { display: block; max-width: 100%; }
 .game-over--overlay { position: absolute; z-index: 4; inset: 0; align-content: center; border: 1px solid rgb(216 165 84 / 55%); border-radius: 4px; background: rgb(248 238 232 / 91%); color: var(--muted-ink); backdrop-filter: blur(8px); }
 .game-over strong { color: #9b5f57; font-size: 1.15rem; }
 @keyframes game-spin { to { transform: rotate(360deg); } }
+
+.falling-blessings {
+  position: fixed;
+  inset: 0;
+  z-index: 4;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.falling-blessings__item {
+  position: absolute;
+  top: -40px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+  opacity: 0;
+  will-change: transform, opacity;
+  animation-name: blessing-fall;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+
+.falling-blessings__item--crimson { color: #9e2a3b; }
+.falling-blessings__item--rose { color: #c96f74; }
+.falling-blessings__item--gold { color: #d8a554; }
+
+.falling-blessings__hy {
+  font-family: var(--display);
+  font-weight: 600;
+  text-shadow: 0 1px 6px rgb(255 250 242 / 55%);
+}
+
+@keyframes blessing-fall {
+  0% {
+    transform: translate3d(0, -10vh, 0) rotate(-8deg);
+    opacity: 0;
+  }
+  10% {
+    opacity: var(--fall-opacity, 0.42);
+  }
+  50% {
+    transform: translate3d(var(--fall-sway, 18px), 50vh, 0) rotate(12deg);
+    opacity: var(--fall-opacity, 0.42);
+  }
+  88% {
+    opacity: var(--fall-opacity, 0.42);
+  }
+  100% {
+    transform: translate3d(calc(var(--fall-sway, 18px) * -0.5), 110vh, 0) rotate(-10deg);
+    opacity: 0;
+  }
+}
+
+@media (max-width: 640px) {
+  .falling-blessings__item--desktop-only {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .falling-blessings {
+    display: none;
+  }
+}

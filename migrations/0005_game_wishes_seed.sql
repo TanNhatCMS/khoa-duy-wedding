@@ -1,0 +1,5 @@
+-- Seed 18 curated wedding wishes for the mini-game into moderation_settings
+INSERT OR IGNORE INTO moderation_settings (key, value) VALUES (
+  'game_wishes',
+  '["Trăm năm hạnh phúc!","Mãi yêu thương và đồng hành cùng nhau!","Chúc Trần Đăng Khoa và Bùi Thị Thuý Duy luôn ngọt ngào!","Một đời bình an, vạn dặm có nhau!","Sớm đầy nhà tiếng cười trẻ thơ!","Tình yêu mãi đong đầy như ngày đầu tiên!","Cùng nhau đi qua mọi mùa nắng mưa, bình yên bên nhau!","Chúc hai bạn đầu bạc răng long, thuận vợ thuận chồng!","Mỗi ngày bên nhau đều là một ngày hạnh phúc!","Gia đình nhỏ luôn ngập tràn tiếng cười và sự sẻ chia!","Yêu thương đủ lớn để mọi thử thách đều hóa nhẹ nhàng!","Chúc mừng ngày chung đôi rực rỡ nhất của Khoa & Duy!","Hạnh phúc viên mãn, an yên trọn đời bên nhau!","Tay nắm chặt tay, đi hết chặng đường dài phía trước!","Chúc tổ ấm mới luôn ấm áp, sum vầy và thịnh vượng!","Mãi là bến đỗ bình yên nhất của đời nhau!","Gửi ngàn lời chúc tốt đẹp nhất đến cô dâu và chú rể!","Từ hôm nay, chung một mái nhà, chung một nhịp đập!"]'
+);

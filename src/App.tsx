@@ -4,6 +4,7 @@ import Guestbook from './Guestbook';
 import Admin from './Admin';
 import WeddingGame from './WeddingGame';
 import VideoTimeline from './VideoTimeline';
+import FallingBlessings from './FallingBlessings';
 
 const weddingDate = new Date('2026-12-20T00:00:00+07:00');
 const weddingDayEnd = new Date('2026-12-21T00:00:00+07:00');
@@ -129,6 +130,7 @@ function App() {
 
   return (
     <main>
+      <FallingBlessings />
       <header className="site-header">
         <a className="monogram" href="#home" aria-label="Đăng Khoa và Thuý Duy, về đầu trang">K<span>&amp;</span>D</a>
         <nav aria-label="Điều hướng chính">
