@@ -295,7 +295,12 @@ export default function Admin() {
           });
         }
         if (Array.isArray(data.gameWishes) && data.gameWishes.length > 0) {
-          setGameWishes(data.gameWishes);
+          // Be tolerant of older deployments that returned D1 rows instead of
+          // the string[] contract expected by the editor.
+          const normalizedGameWishes = data.gameWishes
+            .map((item: unknown) => typeof item === 'string' ? item : (item && typeof item === 'object' && 'message' in item && typeof item.message === 'string' ? item.message : ''))
+            .filter(Boolean);
+          if (normalizedGameWishes.length > 0) setGameWishes(normalizedGameWishes);
         }
         setLastSyncedAt(new Date());
       } else if (response.status === 401) {
@@ -489,7 +494,10 @@ export default function Admin() {
         return;
       }
       if (Array.isArray(data.gameWishes)) {
-        setGameWishes(data.gameWishes);
+        const normalizedGameWishes = data.gameWishes
+          .map((item: unknown) => typeof item === 'string' ? item : (item && typeof item === 'object' && 'message' in item && typeof item.message === 'string' ? item.message : ''))
+          .filter(Boolean);
+        if (normalizedGameWishes.length > 0) setGameWishes(normalizedGameWishes);
       }
       setBanner({ type: 'success', text: 'Đã lưu danh sách câu chúc cho game.' });
     } catch {
